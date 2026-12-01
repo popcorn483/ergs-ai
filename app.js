@@ -577,6 +577,7 @@ function renderHome3() {
     <article class="h3-card h3-tip">${t ? `<span class="h3-label">Tip of the day <b>${esc(t.app)}</b></span><h2>${esc(t.title)}</h2><p>${esc(t.why)}</p>
       <div class="h3-tipbody">${tipArt(t)}${t.steps.length ? `<ol class="h3-steps">${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div>
       <div class="h3-actions"><button class="tried-btn${tried ? ' on' : ''}" data-tried="${esc(t.id)}">${tried ? '✓ Tried it' : 'I tried this'}</button></div>
+      <button type="button" class="linkbtn h3-pasttips" id="tipPast">📅 Previous tips</button>
       ${canManage() ? `<div class="h3-tipadmin"><button type="button" class="linkbtn" id="tipShuffle">🔀 Shuffle</button><button type="button" class="linkbtn" id="tipChoose">Choose today’s tip…</button></div>` : ''}` : '<span class="h3-label">Tip of the day</span><h2>Loading…</h2>'}</article>
     <a class="h3-card h3-binder" href="#binder" id="h3Binder">
       <span class="h3-label">The binder</span>
@@ -602,6 +603,7 @@ function renderHome3() {
   $('#h3Cpd')?.addEventListener('click', openCPD);
   $('#tipShuffle')?.addEventListener('click', () => { const vis = visibleTips().filter(x => x.id !== (window.TODAY_TIP || {}).id); if (vis.length) setTodayTip(vis[Math.floor(Math.random() * vis.length)]); });
   $('#tipChoose')?.addEventListener('click', openTipChooser);
+  $('#tipPast')?.addEventListener('click', openPastTips);
   $('#h3TryPrompt')?.addEventListener('click', () => { const tmp = document.createElement('div'); tmp.innerHTML = promptCard(pd); const card = tmp.firstElementChild; card.hidden = true; document.body.appendChild(card); openFill(card, (txt, go) => { card.remove(); go && go !== 'copy' ? sendText(txt, go) : copyText(txt, null); }, true); if (!document.querySelector('.fill-sheet')) card.remove(); });
 }
 function edCard() {
@@ -2499,4 +2501,26 @@ function openTipChooser() {
   $('#tcQ').addEventListener('input', draw); draw();
   $('#tcList').addEventListener('click', e => { const b = e.target.closest('[data-tc]'); if (!b) return; const t = vis.find(x => x.id === b.dataset.tc); close(); setTodayTip(t); });
   setTimeout(() => $('#tcQ').focus(), 60);
+}
+
+
+// ---------- staff: look back through earlier Tips of the day ----------
+function openPastTips() {
+  const all = visibleTips().concat(typeof releasedTips === 'function' ? releasedTips() : []), today = todayKey();
+  const byId = id => all.find(t => t.id === id);
+  const seen = new Set(), days = visibleTips().flatMap(t => tipUses(t.id).filter(u => u.day < today).map(u => [u.day, t.id]))
+    .sort((a, b) => b[0].localeCompare(a[0])).filter(([d, id]) => { const k = d + id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 150);
+  const sheet = document.createElement('div'); sheet.className = 'fill-sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+  sheet.innerHTML = `<div class="fill-card tc-card pt-card"><header><span class="eyebrow">Tip of the day</span><h3>Previous tips</h3><button type="button" class="fill-x" aria-label="Close">×</button></header>
+    ${days.length ? `<input id="ptQ" type="search" placeholder="Search – e.g. Gmail, Word, shortcut…" class="tc-q"><ul class="pt-list" id="ptList"></ul>` : '<p class="muted">No earlier tips yet – check back tomorrow.</p>'}</div>`;
+  document.body.appendChild(sheet); document.body.classList.add('sp-open');
+  const close = () => { sheet.remove(); document.body.classList.remove('sp-open'); };
+  sheet.querySelector('.fill-x').onclick = close; sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+  if (!days.length) return;
+  const draw = () => { const q = $('#ptQ').value.trim().toLowerCase();
+    $('#ptList').innerHTML = days.map(([d, id]) => [d, byId(id)]).filter(([, t]) => !q || (t.title + ' ' + t.app + ' ' + (t.why || '')).toLowerCase().includes(q)).map(([d, t]) => { const tr = !!triedMap()[t.id];
+      return `<li><details><summary><span class="pt-date">${fmtDay(d)}</span><b>${esc(t.title)}</b><span class="pt-app">${esc(t.app)}${tr ? ' · ✓ tried' : ''}</span></summary>
+        <div class="pt-body">${tipBody(t)}<button class="tried-btn${tr ? ' on' : ''}" data-tried="${esc(t.id)}">${tr ? '✓ Tried it' : 'I tried this'}</button></div></details></li>`; }).join('') || '<li class="muted">No tips match.</li>'; };
+  $('#ptQ').addEventListener('input', draw); draw();
+  $('#ptList').addEventListener('click', e => { const b = e.target.closest('[data-tried]'); if (!b) return; setTried(b.dataset.tried, !triedMap()[b.dataset.tried]); setTimeout(draw, 50); });
 }
