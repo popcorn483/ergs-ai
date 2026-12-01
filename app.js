@@ -576,7 +576,8 @@ function renderHome3() {
   <div class="h3-grid${ed ? ' ed' : ''}">
     <article class="h3-card h3-tip">${t ? `<span class="h3-label">Tip of the day <b>${esc(t.app)}</b></span><h2>${esc(t.title)}</h2><p>${esc(t.why)}</p>
       <div class="h3-tipbody">${tipArt(t)}${t.steps.length ? `<ol class="h3-steps">${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div>
-      <div class="h3-actions"><button class="tried-btn${tried ? ' on' : ''}" data-tried="${esc(t.id)}">${tried ? '✓ Tried it' : 'I tried this'}</button></div>` : '<span class="h3-label">Tip of the day</span><h2>Loading…</h2>'}</article>
+      <div class="h3-actions"><button class="tried-btn${tried ? ' on' : ''}" data-tried="${esc(t.id)}">${tried ? '✓ Tried it' : 'I tried this'}</button></div>
+      ${canManage() ? `<div class="h3-tipadmin"><button type="button" class="linkbtn" id="tipShuffle">🔀 Shuffle</button><button type="button" class="linkbtn" id="tipChoose">Choose today’s tip…</button></div>` : ''}` : '<span class="h3-label">Tip of the day</span><h2>Loading…</h2>'}</article>
     <a class="h3-card h3-binder" href="#binder" id="h3Binder">
       <span class="h3-label">The binder</span>
       <div class="h3-book" aria-hidden="true"><img alt="" src="${window.ERGS_CREST || ''}"><b>ERGS Digital Skills &amp; AI</b><i>${live.length} issues</i></div>
@@ -599,6 +600,8 @@ function renderHome3() {
   el.querySelectorAll('[data-area]').forEach(b => b.addEventListener('click', () => { plFilt.cat = b.dataset.area; plFilt.keepCat = true; plFilt.shown = 40; location.hash = 'prompts'; }));
   $('.h3-today .pl-sum')?.addEventListener('click', () => $('#h3TryPrompt').click());
   $('#h3Cpd')?.addEventListener('click', openCPD);
+  $('#tipShuffle')?.addEventListener('click', () => { const vis = visibleTips().filter(x => x.id !== (window.TODAY_TIP || {}).id); if (vis.length) setTodayTip(vis[Math.floor(Math.random() * vis.length)]); });
+  $('#tipChoose')?.addEventListener('click', openTipChooser);
   $('#h3TryPrompt')?.addEventListener('click', () => { const tmp = document.createElement('div'); tmp.innerHTML = promptCard(pd); const card = tmp.firstElementChild; card.hidden = true; document.body.appendChild(card); openFill(card, (txt, go) => { card.remove(); go && go !== 'copy' ? sendText(txt, go) : copyText(txt, null); }, true); if (!document.querySelector('.fill-sheet')) card.remove(); });
 }
 function edCard() {
@@ -2470,4 +2473,30 @@ async function drawPushSetting(el) {
     : st === 'ios-install' ? `<p class="set-val">On iPhone and iPad, install the app first (Share → Add to Home Screen), open it from the home screen, then turn notifications on here.</p>`
     : `<p class="set-val">This browser doesn’t support notifications.</p>`;
   el.onclick = async e => { const b = e.target.closest('[data-push]'); if (!b) return; b.disabled = true; try { b.dataset.push === 'on' ? await enablePush() : await disablePush(); } catch (er) { console.warn(er); toast('Couldn’t change notifications – try again'); } drawPushSetting(el); };
+}
+
+
+// ---------- editor: change today's Tip of the day (for everyone) ----------
+async function setTodayTip(t) {
+  if (!canManage() || !t || !DB) return;
+  const day = todayKey();
+  try { await setDoc(doc(DB, 'newsletterTipLog', day), { id: t.id, at: serverTimestamp(), t: await visitToken() }); TIPLOG = TIPLOG || {}; TIPLOG[day] = t.id; renderTipDay(); toast(`Today’s tip is now “${t.title}”`); }
+  catch (e) { console.warn(e); toast('Couldn’t change the tip – check you’re signed in as editor'); }
+}
+function openTipChooser() {
+  const vis = visibleTips(), cur = (window.TODAY_TIP || {}).id;
+  const sheet = document.createElement('div'); sheet.className = 'fill-sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+  sheet.innerHTML = `<div class="fill-card tc-card"><header><span class="eyebrow">Editor</span><h3>Choose today’s tip</h3><button type="button" class="fill-x" aria-label="Close">×</button></header>
+    <p class="muted sh-intro">Staff see the new tip next time they open the app. Tips used recently are marked.</p>
+    <input id="tcQ" type="search" placeholder="Search tips – e.g. Gmail, Forms, shortcut…" class="tc-q">
+    <ul class="tc-list" id="tcList"></ul></div>`;
+  document.body.appendChild(sheet); document.body.classList.add('sp-open');
+  const close = () => { sheet.remove(); document.body.classList.remove('sp-open'); };
+  sheet.querySelector('.fill-x').onclick = close; sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+  const draw = () => { const q = $('#tcQ').value.trim().toLowerCase();
+    $('#tcList').innerHTML = vis.filter(t => !q || (t.title + ' ' + t.app + ' ' + (t.why || '')).toLowerCase().includes(q)).slice(0, 120).map(t => { const lu = lastUse(t.id);
+      return `<li><button type="button" data-tc="${esc(t.id)}" class="${t.id === cur ? 'on' : ''}"><b>${esc(t.title)}</b><span>${esc(t.app)}${t.level ? ' · ' + esc(t.level) : ''}${t.id === cur ? ' · today' : lu ? ' · used ' + fmtDay(lu) : ''}</span></button></li>`; }).join('') || '<li class="muted">No tips match.</li>'; };
+  $('#tcQ').addEventListener('input', draw); draw();
+  $('#tcList').addEventListener('click', e => { const b = e.target.closest('[data-tc]'); if (!b) return; const t = vis.find(x => x.id === b.dataset.tc); close(); setTodayTip(t); });
+  setTimeout(() => $('#tcQ').focus(), 60);
 }
