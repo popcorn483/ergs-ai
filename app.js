@@ -922,23 +922,42 @@ function fieldKind(tok) {
   return 'text';
 }
 // Added to every prompt sent or copied (teachers can untick it): asks the AI for a clean, ready-to-use answer
-const TIDY = `
+// Added to every prompt when it is sent or copied: a quality standard the AI must meet, plus checks that suit the kind of task.
+// (No prompt can make an AI infallible, but spelling out the standard and a final self-check removes most weak or incomplete answers.)
+const TIDY_CORE = `
 
 ---
-How to lay out your answer (I'm a busy teacher):
-- Go straight into the finished resource. No introduction, no recap of my request, no sign-off.
-- Use clear headings, short bullet points and tables where they help, so it's quick to scan.
-- Make it ready to use as it is: easy to print, or to paste into Word, Google Docs or PowerPoint.
-- Follow any format I've asked for above. Put answers, mark schemes or teacher notes in a separate section at the end.
-- Use UK English. Where it's for pupils, pitch the wording at their age and level.
-- If something is unclear, make a sensible assumption and note it in one line at the end rather than asking me first.
-- Never use em dashes. Use commas, colons, brackets or full stops instead.`;
-const tidyOn = () => true;   // always on: every prompt asks for a clean, ready-to-use answer
-const noDash = t => t.replace(/\s*[\u2014]\s*/g, ', ').replace(/\u2013/g, '-');
-const withTidy = (t, on = tidyOn()) => { t = noDash(resolveDefaults(t)); return on && !t.includes("I'm a busy teacher") ? t.trim() + TIDY : t; };
+Quality standard for your answer (I'm a busy teacher in a Northern Ireland grammar school and will use this as it is):
+1. Deliver the complete, finished resource in this one reply. Do not stop early, summarise, write "etc." or leave anything for me to finish.
+2. Produce exactly the number of items, questions or sections I asked for, and every part listed above. Number them so the count is easy to check.
+3. Replace every placeholder with real content. Nothing in [square brackets] may remain in your answer.
+4. Be accurate. Match the current CCEA specification and Northern Ireland context where relevant. Do not invent facts, statistics, quotations, sources or exam questions; if you are unsure of something, say so in one line at the end.
+5. Pitch it correctly: right level of challenge, vocabulary and length for the year group and level given.
+6. Layout: go straight into the resource with no introduction or sign-off. Use clear headings, short bullet points and simple tables so it pastes cleanly into Word, Google Docs or PowerPoint.
+7. Put answers, mark schemes and teacher notes in a separate final section headed "For the teacher".
+8. Use UK English spelling. Never use em dashes; use commas, colons, brackets or full stops instead.
+9. Never include, ask for or invent real pupil names or personal data.
+10. If anything is unclear, make the most sensible assumption, do not ask me questions first, and list your assumptions in one line at the end.`;
+const TIDY_CAT = {
+  'Planning': 'Make sure timings add up to the stated lesson length and every activity has its resources written out in full.',
+  'Resources': 'Make every pupil-facing part readable for the stated year group and complete enough to print and use immediately.',
+  'Assessment & Feedback': 'Give marks for every question, a mark scheme with the specific points that earn each mark, and model answers where useful.',
+  'Revision & Exams': 'Include full answers for every question and use CCEA command words and mark allocations accurately.',
+  'Inclusion & SEN': 'Use short sentences, one idea per line, clear structure and dyslexia-friendly layout (no italics or dense blocks of text).',
+  'Engagement': 'Write every card, statement, role or question out in full so nothing needs to be prepared separately.',
+  'Pastoral & Wellbeing': 'Keep the tone warm and age-appropriate, and include where pupils can get help in school.',
+  'Admin & Communication': 'Keep it professional, clear and concise, use placeholders such as [Name] only where personal details belong, and keep to the requested length.',
+  'Leadership & Data': 'Make every action specific, with who, when and how success will be measured, and use no real pupil or staff data.',
+  'Pupil AI Literacy': 'Include clear guidance on safe, honest use of AI that matches JCQ rules for coursework.',
+  'Metacognition & Cowriting': 'Write the teacher think-aloud and every pupil prompt in full, ready to read out in the lesson.' };
+const tidyFor = cat => TIDY_CORE + `\n11. Final check before you reply: re-read my request and confirm every requirement above is met.${TIDY_CAT[cat] ? ' ' + TIDY_CAT[cat] : ''} Fix anything missing, then give only the finished answer.`;
+const TIDY = tidyFor('');   // used for "See what's added"
+const tidyOn = () => true;   // always on
+const noDash = t => t.replace(/\s*[—]\s*/g, ', ').replace(/–/g, '-');
+const withTidy = (t, on = tidyOn(), cat = '') => { t = noDash(resolveDefaults(t)); return on && !t.includes("I'm a busy teacher") ? t.trim() + tidyFor(cat) : t; };
 function openFill(card, action0, edit) {
   let shareVariant = () => {};
-  const action = (t, go) => { const r = action0(withTidy(t), go); logUse(card, go); try { shareVariant(); } catch (e) {} setTimeout(() => askRating(card), 900); return r; };
+  const action = (t, go) => { const r = action0(withTidy(t, true, card.dataset.cat || ''), go); logUse(card, go); try { shareVariant(); } catch (e) {} setTimeout(() => askRating(card), 900); return r; };
   const txt = card.dataset.raw || card.querySelector('.pl-text').textContent;
   const toks = [...new Set(txt.match(TOKRE) || [])];
   if (!toks.length && !edit) return action(txt);
@@ -963,7 +982,7 @@ function openFill(card, action0, edit) {
     <p class="fill-hint" id="fillHint"></p>
     <label class="fill-edlab" for="fillPrev">The full prompt <small>this is exactly what gets sent – edit anything you like</small></label><textarea id="fillPrev" class="fill-ed" rows="${edit ? 10 : 6}" spellcheck="true"></textarea>
     ${toks.some(t => /topic|task|question|situation|focus|theme|destination|skill/i.test(tokParts(t).label)) ? `<label class="fill-sharemine"><input type="checkbox" id="fillShareMine" checked><span><b>Add my version for colleagues</b><small>If you change the topic or task, your version (with your name) is added to the Prompt Bank so other staff can use it too.</small></span></label>` : ''}
-    <div class="fill-tidy"><span class="ft-ic" aria-hidden="true">✓</span><span><b>Ready-to-use answer is switched on</b><small>Every prompt asks the AI to skip the waffle: headings, short bullets, answers at the end, UK English, no em dashes. <a href="#" id="fillTidyPeek">See what's added</a></small></span></div>
+    <div class="fill-tidy"><span class="ft-ic" aria-hidden="true">✓</span><span><b>Quality standard is switched on</b><small>Every prompt ends with a quality standard: the complete resource in one go, exact counts, no placeholders left, accurate to CCEA, answers at the end, a final self-check, UK English. <a href="#" id="fillTidyPeek">See what's added</a></small></span></div>
     <pre class="fill-tidypeek" id="fillTidyText" hidden></pre>
     <footer>${tools.map((x, i) => i && myTool() === tools[0] ? `<button type="submit" class="linkbtn fill-alt" data-go="${x}">Use ${x} instead</button>` : `<button type="submit" class="btn ${i ? '' : 'primary'}" data-go="${x}"><img src="${TOOL_ICON[x]}" alt=""> Send to ${x}</button>`).join('')}<button type="submit" class="btn" data-go="copy">Copy</button><button type="button" class="linkbtn fill-save" data-save-mine>☆ Save my version</button></footer>
     ${toks.length ? '<p class="fill-skip"><button type="button" class="linkbtn" data-go-raw>Use it with the [brackets] as they are</button></p>' : ''}</form>`;
