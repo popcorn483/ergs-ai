@@ -2575,18 +2575,18 @@ const PPR = (() => {
       const b = document.createElement('div'); el.append(b); await bands(b, doc, C, 1, tr);
     } catch (e) { el.innerHTML = '<p class="ppr-load">Couldn’t load this paper. Check your connection and try again.</p>'; }
   }
-  const files = (D, slug, pi) => { const b = (D.host || '') + 'papers/pdf/' + slug + '/' + pi; return { paper: b + '-q.bin', ms: b + '-m.bin' }; };   /* D.host: another github.io repo when a course's papers live elsewhere */
+  const files = (D, slug, pi) => { const b = (D.host || '') + 'papers/pdf/' + slug + '/' + pi, x = (D.xhost || D.host || '') + 'papers/pdf/' + slug + '/'; return { paper: b + '-q.bin', ms: b + '-m.bin', audio: n => x + pi + '-a' + n + '.bin', rep: ri => x + 'r' + ri + '.bin' }; };   /* D.xhost: where a course's listening audio and examiner reports live */   /* D.host: another github.io repo when a course's papers live elsewhere */
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); x.target._go && x.target._go(); } }), { rootMargin: '800px 0px' }) : null;
   function viewer(D, slug, q, which) {
     const p = D.papers[q[0]], F = files(D, slug, q[0]);
     const v = document.createElement('div'); v.className = 'ppv'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
     const title = [p.y, p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : '', (String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1])].filter(Boolean).join(' · ');
     v.innerHTML = `<div class="ppv-in"><header class="ppv-h"><div><b>${esc(D.l + ' ' + D.s)}</b><small>${esc(title)}</small></div><button type="button" class="ppv-x" aria-label="Close">✕</button></header>
-      <div class="ppv-tabs" role="tablist"><button type="button" role="tab" data-w="paper">Question</button>${p.ms && q[9] ? '<button type="button" role="tab" data-w="ms">Mark scheme</button>' : ''}</div>
+      <div class="ppv-tabs" role="tablist"><button type="button" role="tab" data-w="paper">Question</button>${p.ms && q[9] ? '<button type="button" role="tab" data-w="ms">Mark scheme</button>' : ''}${q[10] ? '<button type="button" role="tab" data-w="er">Examiner’s comment</button>' : ''}</div>
       <div class="ppv-bar"><button type="button" class="ppv-full"></button><span class="ppv-sp"></span><button type="button" data-pg="-1" aria-label="Previous page">‹</button><span class="ppv-pn"></span><button type="button" data-pg="1" aria-label="Next page">›</button><button type="button" data-z="-1" aria-label="Zoom out">−</button><span class="ppv-zl"></span><button type="button" data-z="1" aria-label="Zoom in">+</button></div>
       <div class="ppv-c" tabindex="0"></div></div>`;
     document.body.append(v); document.body.classList.add('ppv-on');
-    const st = { w: which || 'paper', z: 1, full: false, page: { paper: q[7][0][0], ms: q[9] ? q[9][0][0] : 1 } }, box = v.querySelector('.ppv-c');
+    const st = { w: which || 'paper', z: 1, full: false, page: { paper: q[7][0][0], ms: q[9] ? q[9][0][0] : 1, er: q[10] ? q[10][1][0][0] : 1 } }, box = v.querySelector('.ppv-c');
     const close = () => { v.remove(); document.body.classList.remove('ppv-on'); document.removeEventListener('keydown', key, true); };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
     document.addEventListener('keydown', key, true);
@@ -2597,10 +2597,10 @@ const PPR = (() => {
       v.querySelectorAll('[data-pg],.ppv-pn').forEach(b => b.hidden = !st.full);
       v.querySelector('.ppv-zl').textContent = Math.round(st.z * 100) + '%';
       box.innerHTML = '<p class="ppr-load">Loading…</p>';
-      const C = st.w === 'ms' ? q[9] : q[7];
+      const C = st.w === 'ms' ? q[9] : st.w === 'er' ? q[10][1] : q[7];
       try {
-        const doc = await getDoc(F[st.w]); const inner = document.createElement('div'); inner.style.width = (box.clientWidth - 24) + 'px';
-        if (!st.full) { if (st.w === 'paper' && q[8]) { const a = document.createElement('div'); a.className = 'ppr-stem'; a.style.width = '100%'; box.innerHTML = ''; box.append(inner); inner.append(a); await bands(a, doc, q[8], st.z); const b = document.createElement('div'); inner.append(b); await bands(b, doc, C, st.z); return; } box.innerHTML = ''; box.append(inner); await bands(inner, doc, C, st.z, st.w === 'ms' ? [.02, .98] : null); return; }
+        const doc = await getDoc(st.w === 'er' ? F.rep(q[10][0]) : F[st.w]); const inner = document.createElement('div'); inner.style.width = (box.clientWidth - 24) + 'px';
+        if (!st.full) { if (st.w === 'paper' && q[8]) { const a = document.createElement('div'); a.className = 'ppr-stem'; a.style.width = '100%'; box.innerHTML = ''; box.append(inner); inner.append(a); await bands(a, doc, q[8], st.z); const b = document.createElement('div'); inner.append(b); await bands(b, doc, C, st.z); return; } box.innerHTML = ''; box.append(inner); await bands(inner, doc, C, st.z, st.w === 'ms' ? [.02, .98] : st.w === 'er' ? [.03, .97] : null); return; }
         const n = Math.min(Math.max(1, st.page[st.w]), doc.numPages); st.page[st.w] = n; box.innerHTML = ''; box.append(inner);
         await bands(inner, doc, [[n, 0, 1]], st.z);
         v.querySelector('.ppv-pn').textContent = `Page ${n} of ${doc.numPages}`;
@@ -2619,13 +2619,17 @@ const PPR = (() => {
       el._go = () => crop(el, F.paper, q[7], q[8]); if (io) io.observe(el); else el._go();
       const mb = li.querySelector('[data-ppms]'), mel = li.querySelector('[data-ppc="ms"]');
       if (mb) mb.onclick = () => { const open = mel.hidden; mel.hidden = !open; mb.setAttribute('aria-expanded', String(open)); mb.textContent = open ? 'Hide the mark scheme' : 'Show the mark scheme'; if (open && !mel.dataset.done) { mel.dataset.done = 1; mel.innerHTML = '<p class="ppr-load">Loading mark scheme…</p>'; crop(mel, F.ms, q[9], null, [.02, .98]); } };
+      const eb = li.querySelector('[data-pper]'), eel = li.querySelector('[data-ppc="er"]');
+      if (eb) eb.onclick = () => { const open = eel.hidden; eel.hidden = !open; eb.setAttribute('aria-expanded', String(open)); eb.textContent = open ? 'Hide examiner’s comment' : 'Examiner’s comment'; if (open && !eel.dataset.done) { eel.dataset.done = 1; const r = (D.reps || [])[q[10][0]] || []; eel.innerHTML = '<p class="ppr-load">Loading the Chief Examiner’s report…</p>'; crop(eel, F.rep(q[10][0]), q[10][1], null, [.03, .97]).then(() => eel.insertAdjacentHTML('afterbegin', `<p class="ppr-erh"><b>Chief Examiner’s report</b> · ${esc(r[1] || '')} ${esc(String(r[0] || ''))}</p>`)); } };
+      const ab = li.querySelector('[data-ppau]'), ael = li.querySelector('.ppr-audio');
+      if (ab) ab.onclick = async () => { if (!ael.hidden) { ael.hidden = true; ael.querySelector('audio')?.pause(); ab.textContent = '▶ Listening audio'; return; } ael.hidden = false; ab.textContent = 'Hide audio'; if (ael.dataset.done) return; ael.dataset.done = 1; ael.innerHTML = '<p class="ppr-load">Loading the listening recording…</p>'; try { const parts = []; for (let n = 0; n < D.papers[q[0]].au; n++) { const b = await fetch(F.audio(n)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); parts.push(await dec(new Uint8Array(b))); } ael.innerHTML = `<audio controls preload="auto" src="${URL.createObjectURL(new Blob(parts, { type: 'audio/mpeg' }))}"></audio><p class="muted">The whole listening paper's recording – skip to this question with the slider.</p>`; } catch (e) { ael.innerHTML = '<p class="ppr-load">Couldn’t load the recording. Check your connection and try again.</p>'; } };
       li.querySelector('[data-ppview]').onclick = () => viewer(D, slug, q, 'paper');
     });
   }
   return { wire };
 })();
 let PAPERLINKS = {};
-const PP = { idx: null, data: {}, subj: null, lvl: null, topic: null, ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') === '1', open: null };
+const PP = { idx: null, data: {}, subj: null, lvl: null, topic: null, ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') !== '0', open: null };
 const ppUnit = u => /^AS\d/.test(u) ? 'AS ' + u.slice(2) : /^A2\d/.test(u) ? 'A2 ' + u.slice(2) : u ? 'Unit ' + u : '';
 const ppKey = p => [p.y, p.s, p.t, p.u, p.b, p.o].join('|');
 const ppPaperName = p => [ppUnit(p.u), p.b ? 'Booklet ' + p.b : '', p.o ? (/^P\d$/.test(p.o) ? 'Paper ' + p.o.slice(1) : 'Option ' + p.o) : '', p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : ''].filter(Boolean).join(' · ');
@@ -2641,10 +2645,10 @@ async function renderPapers() {
   const qOf = quals.filter(q => q.s === PP.subj);
   for (const q of qOf) if (!PP.data[q.k]) { body.innerHTML = '<p class="muted">Loading…</p>'; try { PP.data[q.k] = await ppLoad(q.k + '.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load this subject. Try again in a moment.</p>'; return; } if (location.hash !== '#papers') return; }
   const levels = [];
-  qOf.sort((a, b) => a.l.localeCompare(b.l) * -1).forEach(q => { const D = PP.data[q.k], tiers = [...new Set(D.papers.map(p => p.t).filter(Boolean))]; if (tiers.length > 1) { levels.push({ v: q.k + '|H', label: q.l + ' Higher', k: q.k, t: 'H' }); levels.push({ v: q.k + '|F', label: q.l + ' Foundation', k: q.k, t: 'F' }); } else levels.push({ v: q.k + '|', label: q.l, k: q.k, t: '' }); });
+  qOf.sort((a, b) => a.l.localeCompare(b.l) * -1).forEach(q => { const D = PP.data[q.k], tiers = [...new Set(D.papers.filter(p => !p.ga).map(p => p.t).filter(Boolean))]; if (tiers.length > 1) { levels.push({ v: q.k + '|H', label: q.l + ' Higher', k: q.k, t: 'H' }); levels.push({ v: q.k + '|F', label: q.l + ' Foundation', k: q.k, t: 'F' }); } else levels.push({ v: q.k + '|', label: q.l, k: q.k, t: '' }); });
   let L = levels.find(x => x.v === PP.lvl); if (!L) { L = levels[0]; PP.lvl = L.v; PP.topic = null; }
   const D = PP.data[L.k];
-  const qs = D.qs.filter(q => !L.t || !D.papers[q[0]].t || D.papers[q[0]].t === L.t);
+  const qs = D.qs.filter(q => !D.papers[q[0]].ga && (!L.t || !D.papers[q[0]].t || D.papers[q[0]].t === L.t));   /* ga: Irish-medium version of a paper */
   const count = i => qs.filter(q => i < 0 ? q[5] < 0 : q[5] === i || q[6] === i).length;
   const units = [...new Set(D.topics.map(t => t[0]))];
   const topicOpts = units.map(u => `<optgroup label="${esc(D.unitNames?.[u] || ppUnit(u) || 'Topics')}">${D.topics.map((t, i) => [t, i]).filter(([t, i]) => t[0] === u && count(i)).map(([t, i]) => `<option value="${i}">${esc(t[1])} (${count(i)})</option>`).join('')}</optgroup>`).join('') + (count(-1) ? `<optgroup label="Other"><option value="-1">Mixed or other topics (${count(-1)})</option></optgroup>` : '');
@@ -2676,7 +2680,7 @@ async function renderPapers() {
       const rd = p.f && q[7];
       if (rd) return `${head}<li class="pp-q pp-rd" data-ppi="${D.qs.indexOf(q)}"><div class="pp-qh"><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
         <div class="ppr-crop" data-ppc="paper"><p class="ppr-load">Loading question…</p></div>
-        <div class="pp-acts">${p.ms && q[9] && PP.ms ? `<button class="pp-btn ms" data-ppms aria-expanded="false">Show the mark scheme</button>` : ''}<button class="pp-btn" data-ppview>Open in the viewer</button>${PP.er && er ? btn(er, 'Examiner report', 0, 'er') : ''}${canManage() && PP.er ? `<button class="linkbtn pp-edit" data-ppedit="${esc(k)}">✎ Report link</button>` : ''}</div><div class="ppr-crop ppr-ms" data-ppc="ms" hidden></div>${form}</li>`;
+        <div class="pp-acts">${p.ms && q[9] && PP.ms ? `<button class="pp-btn ms" data-ppms aria-expanded="false">Show the mark scheme</button>` : ''}<button class="pp-btn" data-ppview>Open in the viewer</button>${PP.er && q[10] ? `<button class="pp-btn er" data-pper aria-expanded="false">Examiner’s comment</button>` : PP.er && er ? btn(er, 'Examiner report', 0, 'er') : ''}${p.au ? `<button class="pp-btn au" data-ppau>▶ Listening audio</button>` : ''}</div><div class="ppr-crop ppr-ms" data-ppc="ms" hidden></div><div class="ppr-crop ppr-er" data-ppc="er" hidden></div><div class="ppr-audio" hidden></div>${form}</li>`;
       return `${head}<li class="pp-q"><div class="pp-qh"><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
         <div class="pp-acts">${btn(lk.qp, 'Question', q[2], 'qp')}${PP.ms && p.ms ? btn(lk.ms, 'Mark scheme', q[4], 'ms') : ''}${PP.er ? btn(er, 'Examiner report', 0, 'er') : ''}${ed}</div>${form}</li>`;
     }).join('')}</ol>`;

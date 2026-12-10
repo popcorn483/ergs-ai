@@ -368,6 +368,9 @@ html.dark .ppv-bar{border-bottom:1px solid #2b384e;color:#bdc3d0}
 html.dark .ppv-bar button{border:1px solid #2e3e56;background:#151c26}
 html.dark .ppv-c{background:#18202c}
 html.dark .ppv-c>div{background:#151c26}
+html.dark .ppr-er{border-color:#3e3253;background:#151d28}
+html.dark .ppr-erh{color:#bba8de}
+html.dark .pp-btn.au{background:#342914;border-color:#5e5033;color:#e4d4b7}
 
 /* hand-tuned extras */
 html.dark .app-bg{background:linear-gradient(180deg,#0b111a 0%,#0d1420 60%,#12130f 100%)}
