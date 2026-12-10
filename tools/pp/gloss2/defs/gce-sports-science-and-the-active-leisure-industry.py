@@ -1,0 +1,40 @@
+exec(open('/home/claude/g2/defs/gcse-physical-education.py').read())
+G = T
+T = {
+'Exercise physiology': G['Components of fitness and fitness testing'] + G['Principles and methods of training'] + G['Cardiovascular and respiratory systems'] + G['Musculoskeletal system and movement'] + G['Diet and nutrition'] + [
+ ('VO₂ max|VO2 max', 'The maximum volume of oxygen that can be taken in and used per minute.'),
+ ('Anaerobic threshold|lactate threshold', 'The intensity at which lactic acid begins to accumulate in the blood.'),
+ ('Energy systems', 'The ATP-PC, lactic acid and aerobic systems that resynthesise ATP.'),
+ ('ATP-PC system', 'Energy system using phosphocreatine for very short, intense activity.'),
+ ('Periodisation', 'Dividing training into phases.'),
+ ('Macrocycle', 'A long-term training period, e.g. a season.'),
+ ('Mesocycle', 'A medium-term training block of several weeks.'),
+ ('Microcycle', 'A short training period, usually one week.'),
+ ('FITT', 'Frequency, intensity, time and type.'),
+ ('SPORT', 'Specificity, progression, overload, reversibility, tedium.'),
+ ('SMARTER', 'Specific, measurable, achievable, realistic, time-bound, exciting, recorded.'),
+],
+'Sport psychology': G['Skill acquisition and sport psychology'] + [
+ ('Cognitive skill', 'A skill involving thought processes.'),
+ ('Perceptual skill', 'A skill involving interpreting information from the senses.'),
+ ('Motor skill', 'A skill involving movement.'),
+ ('Psychomotor skill|psychomotor', 'A skill combining mental processing and movement.'),
+ ('Learning', 'A relatively permanent change in performance resulting from practice.'),
+ ('Anxiety', 'A negative emotional state of worry and nervousness.'),
+ ('Self-efficacy', 'Belief in one\'s ability to succeed in a specific situation.'),
+ ('Inverted-U theory', 'Performance improves with arousal up to an optimum, then declines.'),
+ ('Social facilitation', 'The effect of the presence of others on performance.'),
+ ('Attribution theory', 'How performers explain their success or failure.'),
+],
+'Leisure industry': [
+ ('Leisure industry', 'Organisations providing leisure activities, facilities and services.'),
+ ('Health', 'A state of complete physical, mental and social well-being.'),
+ ('Fitness', 'The ability to meet the demands of the environment.'),
+ ('Lifestyle', 'The way a person lives.'),
+ ('Public sector', 'Organisations funded and run by the government.'),
+ ('Private sector', 'Organisations run for profit.'),
+ ('Voluntary sector', 'Non-profit organisations run largely by volunteers.'),
+ ('Customer service', 'Meeting the needs and expectations of customers.'),
+ ('Health and safety legislation', 'Laws protecting the health and safety of staff and customers.'),
+],
+}

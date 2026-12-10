@@ -1,0 +1,51 @@
+exec(open('/home/claude/g2/defs/gcse-religious-studies.py').read())
+G = T
+T = {
+'The gospels and Jesus': G["St Matthew's Gospel"] + G["St Mark's Gospel"] + [
+ ('Synoptic gospels', 'Matthew, Mark and Luke, which share similar content.'),
+ ('Synoptic problem', 'The question of the literary relationship between the synoptic gospels.'),
+ ('Q source', 'A hypothetical sayings source used by Matthew and Luke.'),
+ ('Form criticism', 'Studying the oral forms behind the gospel accounts.'),
+ ('Redaction criticism', 'Studying how gospel writers edited sources to express their theology.'),
+ ('Christology', 'The study of the nature and identity of Jesus.'),
+ ('Eschatology', 'Teaching about the end times.'),
+],
+'Acts and the early church': [
+ ('Pentecost', 'The coming of the Holy Spirit on the apostles.'),
+ ('Kerygma', 'The preaching of the early Church about Jesus.'),
+ ('Gentile', 'A non-Jew.'),
+ ('Council of Jerusalem', 'Meeting of the early Church deciding Gentile converts need not be circumcised.'),
+ ('Apostle', 'One sent out by Jesus to proclaim the gospel.'),
+],
+'Ethics': G['Christian ethics'] + [
+ ('Deontology', 'Ethics based on duty and rules.'),
+ ('Teleology', 'Ethics judging actions by their outcomes.'),
+ ('Utilitarianism', 'The right action produces the greatest good for the greatest number.'),
+ ('Natural Law', 'Ethical theory that morality is based on human nature and purpose given by God.'),
+ ('Situation ethics', 'Ethics based on doing the most loving thing in each situation.'),
+ ('Virtue ethics', 'Ethics focused on developing good character.'),
+ ('Categorical imperative', 'Kant\'s unconditional moral law.'),
+ ('Moral absolutism', 'Some actions are always right or wrong.'),
+ ('Moral relativism', 'Morality depends on culture or situation.'),
+ ('Double effect', 'An action with a good intended effect and a foreseen bad effect may be permissible.'),
+],
+'Philosophy of religion': G['Philosophy of religion'] + [
+ ('Cosmological argument', 'Argument that the existence of the universe needs a first cause, God.'),
+ ('Teleological argument|design argument', 'Argument that order in the universe shows a designer.'),
+ ('Ontological argument', 'Argument that God\'s existence follows from the concept of God.'),
+ ('Theodicy', 'A justification of God\'s goodness in the face of evil.'),
+ ('Religious experience', 'An experience believed to be an encounter with God.'),
+ ('Miracle', 'An event that breaks the laws of nature, attributed to God.'),
+ ('Religious language', 'Debate about whether statements about God are meaningful.'),
+ ('Verification principle', 'A statement is meaningful only if it can be verified by experience.'),
+ ('Falsification principle', 'A statement is meaningful only if it could be shown to be false.'),
+],
+'Islam': G['Islam'],
+'Celtic and Irish church': [
+ ('Monasticism', 'A religious way of life in a community under vows.'),
+ ('Penitential', 'A book listing sins and penances.'),
+ ('Peregrinatio', 'Voluntary exile for Christ.'),
+ ('Synod of Whitby', '664 meeting deciding to follow Roman rather than Celtic practice.'),
+ ('Paruchia', 'A network of monasteries under one founder.'),
+],
+}

@@ -1,0 +1,52 @@
+exec(open('/home/claude/g2/defs/gcse-history.py').read())
+G = T
+T = {
+'Germany 1919–45': G['Germany 1918–41'] + [
+ ('Totalitarianism', 'A system in which the state controls all aspects of public and private life.'),
+ ('Führerprinzip', 'The leader principle: absolute authority of the Führer.'),
+ ('Working towards the Führer', 'Officials acting on what they believed Hitler wanted.'),
+ ('Final Solution', 'The Nazi plan to murder the Jews of Europe.'),
+ ('Holocaust', 'The systematic murder of six million Jews by the Nazis.'),
+],
+'Italy 1915–45': [
+ ('Fascism', 'An authoritarian nationalist ideology stressing the state over the individual.'),
+ ('Mutilated victory', 'The Italian nationalist view that Italy was cheated at Versailles.'),
+ ('Squadristi', 'Fascist armed squads.'),
+ ('March on Rome', 'The 1922 Fascist demonstration that led to Mussolini becoming Prime Minister.'),
+ ('Acerbo Law', '1923 electoral law giving two-thirds of seats to the party with most votes.'),
+ ('Corporate state', 'Mussolini\'s economic system organising workers and employers into state-controlled corporations.'),
+ ('Lateran Pacts', '1929 agreements between Mussolini and the Pope.'),
+ ('Battle for Grain', 'Mussolini\'s campaign to make Italy self-sufficient in grain.'),
+ ('Il Duce', 'The leader: Mussolini\'s title.'),
+],
+'Russia and the USSR': G['Russia 1914–41'],
+'Spain 1914–39': [
+ ('Second Republic', 'The Spanish republic established in 1931.'),
+ ('Popular Front', 'Left-wing coalition that won the 1936 Spanish election.'),
+ ('Nationalists', 'The right-wing side led by Franco in the Spanish Civil War.'),
+ ('Republicans', 'The government side in the Spanish Civil War.'),
+ ('Non-Intervention Committee', 'Body set up to stop foreign involvement in the Spanish Civil War.'),
+],
+'England 1520–1603': [
+ ('Reformation', 'The 16th-century break from the Catholic Church.'),
+ ('Act of Supremacy', 'Act making the monarch Supreme Head (or Governor) of the Church of England.'),
+ ('Dissolution of the monasteries', 'Closure of monasteries by Henry VIII.'),
+ ('Recusant', 'A Catholic who refused to attend Church of England services.'),
+ ('Puritan', 'A Protestant who wanted to purify the Church of England.'),
+ ('Elizabethan Religious Settlement', 'The 1559 settlement establishing the Church of England under Elizabeth I.'),
+ ('Privy Council', 'The monarch\'s advisers.'),
+],
+'Ireland 1823–1921': [
+ ('Catholic Emancipation', 'The 1829 Act allowing Catholics to sit in Parliament.'),
+ ('Repeal', 'O\'Connell\'s campaign to repeal the Act of Union.'),
+ ('Great Famine', 'The famine of 1845–52 caused by potato blight.'),
+ ('Home Rule', 'Self-government for Ireland within the UK.'),
+ ('Land League', 'Organisation campaigning for tenant farmers\' rights.'),
+ ('Fenians', 'Irish republican revolutionaries.'),
+ ('Easter Rising', 'The 1916 republican rebellion in Dublin.'),
+ ('Ulster Covenant', 'The 1912 pledge by unionists to oppose Home Rule.'),
+],
+'Partition of Ireland 1900–25': G['Northern Ireland and its neighbours 1920–49'],
+'Clash of ideologies in Europe': G['International relations 1918–45'] + G['The Cold War 1945–91'],
+'Britain and the USA in the 20th century': G['USA 1920–33'],
+}

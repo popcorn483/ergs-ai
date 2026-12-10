@@ -391,6 +391,14 @@ html.dark .ppg-ccea{border:1px solid #2e3e56;background:#161e2a}
 html.dark .ppg-ccea small{color:#b3b8c3}
 html.dark .pp-exp h3{color:var(--navy-text)}
 html.dark .pp-exp legend{color:#b3b8c3}
+html.dark .ppg-src{border:1px solid #2e3e56;background:#151c26}
+html.dark .ppg-src .ppg-tag{background:#1f291f;color:#bbe4c1;border-bottom:1px solid #2e3e56}
+html.dark .ppg-src.ppg-gl .ppg-tag,html.dark .ppg-src.ppg-ff .ppg-tag{background:#19202c;color:var(--navy-text)}
+html.dark .ppg-src.ppg-q .ppg-tag{background:#2d281e;color:#e5d6ba}
+html.dark .ppg-ours{color:#bfc5cf}
+html.dark .ppg-tag-own{background:#322216;color:#e2c8b2;border:1px solid #574332}
+html.dark .ppg-sp{border:1px solid #2e3e56;background:#151c26;color:var(--navy-text)}
+html.dark #ppgO{border:1px solid #2e3e56;background:#151c26}
 
 /* hand-tuned extras */
 html.dark .app-bg{background:linear-gradient(180deg,#0b111a 0%,#0d1420 60%,#12130f 100%)}
