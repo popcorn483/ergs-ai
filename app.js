@@ -2629,12 +2629,36 @@ const PPR = (() => {
   return { wire };
 })();
 let PAPERLINKS = {};
-const PP = { idx: null, data: {}, subj: null, lvl: null, topic: null, ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') !== '0', open: null };
+const PP = { idx: null, data: {}, subj: null, lvl: null, topic: null, view: localStorage.getItem('ergsNL.ppview') || 'q', ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') !== '0', open: null };
 const ppUnit = u => /^AS\d/.test(u) ? 'AS ' + u.slice(2) : /^A2\d/.test(u) ? 'A2 ' + u.slice(2) : u ? 'Unit ' + u : '';
 const ppKey = p => [p.y, p.s, p.t, p.u, p.b, p.o].join('|');
 const ppPaperName = p => [ppUnit(p.u), p.b ? 'Booklet ' + p.b : '', p.o ? (/^P\d$/.test(p.o) ? 'Paper ' + p.o.slice(1) : 'Option ' + p.o) : '', p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : ''].filter(Boolean).join(' · ');
 const ppPdf = (url, page) => url ? url + (page && /\.pdf(\?|$)/i.test(url.split('#')[0]) ? '#page=' + page : '') : '';
 async function ppLoad(path) { const r = await fetch('papers/' + path + '?v=' + (window.SWV || '')); if (!r.ok) throw new Error(r.status); return r.json(); }
+/* Topic heat map: marks per topic per exam year (a question on two topics shares its marks between them). */
+function ppHeat(body, D, qs, L) {
+  const years = [...new Set(qs.map(q => D.papers[q[0]].y))].sort((a, b) => a - b);
+  const T = D.topics.map(() => ({})), other = {}, yTot = {};
+  for (const q of qs) {
+    const y = D.papers[q[0]].y, mk = q[3] || 0; yTot[y] = (yTot[y] || 0) + mk;
+    const ts = [q[5], q[6]].filter(t => t !== null && t !== undefined && t >= 0 && t !== '' ).filter((t, i, a) => a.indexOf(t) === i);
+    if (!ts.length || q[5] < 0) { other[y] = (other[y] || 0) + mk; continue; }
+    ts.forEach(t => { if (T[t]) T[t][y] = (T[t][y] || 0) + mk / ts.length; });
+  }
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const allTot = sum(yTot) || 1;
+  let max = 0; T.forEach(o => years.forEach(y => { max = Math.max(max, (o[y] || 0) / yTot[y]); })); years.forEach(y => { max = Math.max(max, (other[y] || 0) / yTot[y]); });   /* shade by share of that year's marks so years with more papers don't look hotter */
+  const fmt = v => v ? (Math.round(v * 10) / 10).toString() : '';
+  const cell = (v, y, ti) => { const a = max ? v / yTot[y] / max : 0; return `<td${v ? ` style="--h:${(0.08 + a * 0.82).toFixed(2)}" class="${a > 0.55 ? 'hot' : ''}"` : ''}${v ? ` data-pph="${ti}" title="${fmt(v)} of ${yTot[y]} marks in ${y} (${Math.round(v / yTot[y] * 100)}%)"` : ''}>${fmt(v)}</td>`; };
+  const row = (name, o, ti) => { const t = sum(o); return t ? `<tr><th scope="row">${esc(name)}</th>${years.map(y => cell(o[y] || 0, y, ti)).join('')}<td class="pph-tot">${fmt(t)}</td><td class="pph-tot">${Math.round(t / allTot * 100)}%</td></tr>` : ''; };
+  const units = [...new Set(D.topics.map(t => t[0]))];
+  const rows = units.map(u => { const r = D.topics.map((t, i) => [t, i]).filter(([t]) => t[0] === u).map(([t, i]) => row(t[1], T[i], i)).join(''); return r ? (units.length > 1 ? `<tr class="pph-unit"><th colspan="${years.length + 3}">${esc(D.unitNames?.[u] || ppUnit(u) || 'Topics')}</th></tr>` : '') + r : ''; }).join('') + row('Mixed or other topics', other, -1);
+  body.innerHTML = years.length ? `<p class="pp-count">Marks per topic in ${esc(L.label)} papers, ${years[0]}–${years[years.length - 1]}. Darker means a bigger share of that year’s marks. Tap a number to see those questions.</p>
+    <div class="pph-wrap"><table class="pph"><thead><tr><th scope="col">Topic</th>${years.map(y => `<th scope="col">${y}</th>`).join('')}<th scope="col">Total</th><th scope="col">Share</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><th scope="row">All marks</th>${years.map(y => `<td>${yTot[y]}</td>`).join('')}<td class="pph-tot">${allTot}</td><td class="pph-tot">100%</td></tr></tfoot></table></div>
+    <p class="muted pph-note">A question that covers two topics shares its marks between them. Years with fewer papers on CCEA’s site will show fewer marks.</p>` : '<p class="muted">No papers for this level yet.</p>';
+  body.querySelectorAll('[data-pph]').forEach(td => td.onclick = () => { PP.topic = +td.dataset.pph; PP.view = 'q'; localStorage.setItem('ergsNL.ppview', 'q'); renderPapers(); scrollTo({ top: 0 }); });
+}
 async function renderPapers() {
   const bar = $('#ppBar'), body = $('#ppBody');
   if (!PP.idx) { body.innerHTML = '<p class="muted">Loading…</p>'; try { PP.idx = await ppLoad('index.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the past papers. Check your connection and try again.</p>'; return; } }
@@ -2656,8 +2680,11 @@ async function renderPapers() {
   const mineN = subjects.filter(isMine).length;
   bar.innerHTML = `<label class="pp-sel"><span>Subject</span><select id="ppSubj">${subjects.map((s, i) => `${i === mineN && mineN ? '<option disabled>──────────</option>' : ''}<option${s === PP.subj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
     <label class="pp-sel"><span>Level</span><select id="ppLvl">${levels.map(x => `<option value="${esc(x.v)}"${x.v === PP.lvl ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
-    <label class="pp-sel pp-sel-wide"><span>Topic</span><select id="ppTopic">${topicOpts}</select></label>
-    <div class="pp-togs"><label class="pp-tog"><input type="checkbox" id="ppMs"${PP.ms ? ' checked' : ''}> Mark schemes</label><label class="pp-tog"><input type="checkbox" id="ppEr"${PP.er ? ' checked' : ''}> Examiner reports</label></div>`;
+    ${PP.view === 'heat' ? '' : `<label class="pp-sel pp-sel-wide"><span>Topic</span><select id="ppTopic">${topicOpts}</select></label>`}
+    <div class="pp-view" role="group" aria-label="View"><button type="button" data-ppview-mode="q" aria-pressed="${PP.view !== 'heat'}">Questions</button><button type="button" data-ppview-mode="heat" aria-pressed="${PP.view === 'heat'}">Heat map</button></div>
+    ${PP.view === 'heat' ? '' : `<div class="pp-togs"><label class="pp-tog"><input type="checkbox" id="ppMs"${PP.ms ? ' checked' : ''}> Mark schemes</label><label class="pp-tog"><input type="checkbox" id="ppEr"${PP.er ? ' checked' : ''}> Examiner reports</label></div>`}`;
+  bar.querySelectorAll('[data-ppview-mode]').forEach(b => b.onclick = () => { PP.view = b.dataset.ppviewMode; localStorage.setItem('ergsNL.ppview', PP.view); renderPapers(); });
+  if (PP.view === 'heat') { $('#ppSubj').onchange = e => { PP.subj = e.target.value; PP.lvl = null; PP.topic = null; renderPapers(); }; $('#ppLvl').onchange = e => { PP.lvl = e.target.value; PP.topic = null; renderPapers(); }; ppHeat(body, D, qs, L); return; }
   $('#ppTopic').value = String(PP.topic);
   $('#ppSubj').onchange = e => { PP.subj = e.target.value; PP.lvl = null; PP.topic = null; PP.open = null; renderPapers(); };
   $('#ppLvl').onchange = e => { PP.lvl = e.target.value; PP.topic = null; PP.open = null; renderPapers(); };
