@@ -2547,6 +2547,83 @@ function openPastTips() {
 }
 
 /* ---------- Past papers by topic ---------- */
+/* Reader: CCEA's own PDFs (encrypted with the staff key, papers/pdf/<course>/<n>-q.bin and -m.bin) drawn with pdf.js, cut to each question.
+   Crops are [page, top, bottom] bands as fractions of the page height (q[7] question, q[8] its lead-in, q[9] mark scheme). */
+const PPR = (() => {
+  const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/';
+  let lib = null; const docs = new Map();
+  const pdfjs = () => lib || (lib = import(LIB + 'pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = LIB + 'pdf.worker.min.mjs'; return m; }).catch(e => { lib = null; throw e; }));
+  const getDoc = url => { if (!docs.has(url)) docs.set(url, (async () => { const b = await fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); const u = await dec(new Uint8Array(b)); return (await pdfjs()).getDocument({ data: u }).promise; })().catch(e => { docs.delete(url); throw e; })); return docs.get(url); };
+  async function bands(el, doc, C, z, tr) {
+    const frag = document.createDocumentFragment(), dpr = Math.min(2, window.devicePixelRatio || 1), W = el.clientWidth || 640;
+    for (const [pn, t, b] of C) {
+      if (pn < 1 || pn > doc.numPages) continue;
+      const l = t === 0 && b === 1 ? 0 : (tr || [.075])[0], r = t === 0 && b === 1 ? 1 : (tr || [0, .925])[1];   /* trim CCEA's watermark strip down the page edge */
+      const pg = await doc.getPage(pn), base = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: (W / (base.width * (r - l))) * (z || 1) * dpr });
+      const full = document.createElement('canvas'); full.width = Math.floor(vp.width); full.height = Math.floor(vp.height);
+      await pg.render({ canvasContext: full.getContext('2d'), viewport: vp }).promise;
+      const y0 = Math.max(0, Math.floor(t * full.height)), y1 = Math.min(full.height, Math.ceil(b * full.height)), x0 = Math.floor(l * full.width), x1 = Math.ceil(r * full.width), out = document.createElement('canvas');
+      out.width = x1 - x0; out.height = Math.max(1, y1 - y0); out.getContext('2d').drawImage(full, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+      out.style.width = Math.floor(out.width / dpr) + 'px'; frag.append(out);
+    }
+    el.innerHTML = ''; el.append(frag);
+  }
+  async function crop(el, url, C, S, tr) {
+    try {
+      const doc = await getDoc(url); el.innerHTML = '';
+      if (S && S.length) { const a = document.createElement('div'); a.className = 'ppr-stem'; el.append(a); await bands(a, doc, S); }
+      const b = document.createElement('div'); el.append(b); await bands(b, doc, C, 1, tr);
+    } catch (e) { el.innerHTML = '<p class="ppr-load">Couldn’t load this paper. Check your connection and try again.</p>'; }
+  }
+  const files = (D, slug, pi) => { const b = (D.host || '') + 'papers/pdf/' + slug + '/' + pi; return { paper: b + '-q.bin', ms: b + '-m.bin' }; };   /* D.host: another github.io repo when a course's papers live elsewhere */
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); x.target._go && x.target._go(); } }), { rootMargin: '800px 0px' }) : null;
+  function viewer(D, slug, q, which) {
+    const p = D.papers[q[0]], F = files(D, slug, q[0]);
+    const v = document.createElement('div'); v.className = 'ppv'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+    const title = [p.y, p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : '', (String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1])].filter(Boolean).join(' · ');
+    v.innerHTML = `<div class="ppv-in"><header class="ppv-h"><div><b>${esc(D.l + ' ' + D.s)}</b><small>${esc(title)}</small></div><button type="button" class="ppv-x" aria-label="Close">✕</button></header>
+      <div class="ppv-tabs" role="tablist"><button type="button" role="tab" data-w="paper">Question</button>${p.ms && q[9] ? '<button type="button" role="tab" data-w="ms">Mark scheme</button>' : ''}</div>
+      <div class="ppv-bar"><button type="button" class="ppv-full"></button><span class="ppv-sp"></span><button type="button" data-pg="-1" aria-label="Previous page">‹</button><span class="ppv-pn"></span><button type="button" data-pg="1" aria-label="Next page">›</button><button type="button" data-z="-1" aria-label="Zoom out">−</button><span class="ppv-zl"></span><button type="button" data-z="1" aria-label="Zoom in">+</button></div>
+      <div class="ppv-c" tabindex="0"></div></div>`;
+    document.body.append(v); document.body.classList.add('ppv-on');
+    const st = { w: which || 'paper', z: 1, full: false, page: { paper: q[7][0][0], ms: q[9] ? q[9][0][0] : 1 } }, box = v.querySelector('.ppv-c');
+    const close = () => { v.remove(); document.body.classList.remove('ppv-on'); document.removeEventListener('keydown', key, true); };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+    document.addEventListener('keydown', key, true);
+    v.querySelector('.ppv-x').onclick = close; v.onclick = e => { if (e.target === v) close(); };
+    async function draw() {
+      v.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.w === st.w)));
+      v.querySelector('.ppv-full').textContent = st.full ? 'Just this question' : 'Show whole page';
+      v.querySelectorAll('[data-pg],.ppv-pn').forEach(b => b.hidden = !st.full);
+      v.querySelector('.ppv-zl').textContent = Math.round(st.z * 100) + '%';
+      box.innerHTML = '<p class="ppr-load">Loading…</p>';
+      const C = st.w === 'ms' ? q[9] : q[7];
+      try {
+        const doc = await getDoc(F[st.w]); const inner = document.createElement('div'); inner.style.width = (box.clientWidth - 24) + 'px';
+        if (!st.full) { if (st.w === 'paper' && q[8]) { const a = document.createElement('div'); a.className = 'ppr-stem'; a.style.width = '100%'; box.innerHTML = ''; box.append(inner); inner.append(a); await bands(a, doc, q[8], st.z); const b = document.createElement('div'); inner.append(b); await bands(b, doc, C, st.z); return; } box.innerHTML = ''; box.append(inner); await bands(inner, doc, C, st.z, st.w === 'ms' ? [.02, .98] : null); return; }
+        const n = Math.min(Math.max(1, st.page[st.w]), doc.numPages); st.page[st.w] = n; box.innerHTML = ''; box.append(inner);
+        await bands(inner, doc, [[n, 0, 1]], st.z);
+        v.querySelector('.ppv-pn').textContent = `Page ${n} of ${doc.numPages}`;
+        v.querySelector('[data-pg="-1"]').disabled = n <= 1; v.querySelector('[data-pg="1"]').disabled = n >= doc.numPages;
+      } catch (e) { box.innerHTML = '<p class="ppr-load">Couldn’t load this paper. Check your connection and try again.</p>'; }
+    }
+    v.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { st.w = b.dataset.w; draw(); });
+    v.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { st.page[st.w] += +b.dataset.pg; draw(); });
+    v.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { st.z = Math.min(3, Math.max(.5, st.z + (+b.dataset.z) * .25)); draw(); });
+    v.querySelector('.ppv-full').onclick = () => { st.full = !st.full; draw(); };
+    v.querySelector('.ppv-x').focus(); draw();
+  }
+  function wire(root, D, slug) {
+    root.querySelectorAll('.pp-rd').forEach(li => {
+      const q = D.qs[+li.dataset.ppi], F = files(D, slug, q[0]), el = li.querySelector('[data-ppc="paper"]');
+      el._go = () => crop(el, F.paper, q[7], q[8]); if (io) io.observe(el); else el._go();
+      const mb = li.querySelector('[data-ppms]'), mel = li.querySelector('[data-ppc="ms"]');
+      if (mb) mb.onclick = () => { const open = mel.hidden; mel.hidden = !open; mb.setAttribute('aria-expanded', String(open)); mb.textContent = open ? 'Hide the mark scheme' : 'Show the mark scheme'; if (open && !mel.dataset.done) { mel.dataset.done = 1; mel.innerHTML = '<p class="ppr-load">Loading mark scheme…</p>'; crop(mel, F.ms, q[9], null, [.02, .98]); } };
+      li.querySelector('[data-ppview]').onclick = () => viewer(D, slug, q, 'paper');
+    });
+  }
+  return { wire };
+})();
 let PAPERLINKS = {};
 const PP = { idx: null, data: {}, subj: null, lvl: null, topic: null, ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') === '1', open: null };
 const ppUnit = u => /^AS\d/.test(u) ? 'AS ' + u.slice(2) : /^A2\d/.test(u) ? 'A2 ' + u.slice(2) : u ? 'Unit ' + u : '';
@@ -2596,9 +2673,14 @@ async function renderPapers() {
       const ed = canManage() ? `<button class="linkbtn pp-edit" data-ppedit="${esc(k)}">✎ Links</button>` : '';
       const form = PP.open === k ? `<form class="pp-form" data-ppform="${esc(k)}"><label>Question paper PDF link<input name="qp" type="url" value="${esc(lk.qp || '')}" placeholder="https://…/paper.pdf"></label><label>Mark scheme PDF link<input name="ms" type="url" value="${esc(lk.ms || '')}" placeholder="https://…/mark-scheme.pdf"></label><label>Chief examiner report, ${esc(p.s)} ${p.y}<input name="er" type="url" value="${esc(er)}" placeholder="https://…/report.pdf"></label><div><button class="btn primary" type="submit">Save links</button> <button class="linkbtn" type="button" data-ppclose>Cancel</button></div></form>` : '';
       const pn = [p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.b ? 'Booklet ' + p.b : '', p.o ? (/^P\d$/.test(p.o) ? 'Paper ' + p.o.slice(1) : 'Option ' + p.o) : ''].filter(Boolean).join(' · ');
+      const rd = p.f && q[7];
+      if (rd) return `${head}<li class="pp-q pp-rd" data-ppi="${D.qs.indexOf(q)}"><div class="pp-qh"><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
+        <div class="ppr-crop" data-ppc="paper"><p class="ppr-load">Loading question…</p></div>
+        <div class="pp-acts">${p.ms && q[9] && PP.ms ? `<button class="pp-btn ms" data-ppms aria-expanded="false">Show the mark scheme</button>` : ''}<button class="pp-btn" data-ppview>Open in the viewer</button>${PP.er && er ? btn(er, 'Examiner report', 0, 'er') : ''}${canManage() && PP.er ? `<button class="linkbtn pp-edit" data-ppedit="${esc(k)}">✎ Report link</button>` : ''}</div><div class="ppr-crop ppr-ms" data-ppc="ms" hidden></div>${form}</li>`;
       return `${head}<li class="pp-q"><div class="pp-qh"><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
         <div class="pp-acts">${btn(lk.qp, 'Question', q[2], 'qp')}${PP.ms && p.ms ? btn(lk.ms, 'Mark scheme', q[4], 'ms') : ''}${PP.er ? btn(er, 'Examiner report', 0, 'er') : ''}${ed}</div>${form}</li>`;
     }).join('')}</ol>`;
+  PPR.wire(body, D, L.k);
   body.querySelectorAll('[data-ppedit]').forEach(b => b.onclick = () => { PP.open = PP.open === b.dataset.ppedit ? null : b.dataset.ppedit; renderPapers(); });
   body.querySelectorAll('[data-ppclose]').forEach(b => b.onclick = () => { PP.open = null; renderPapers(); });
   body.querySelectorAll('[data-ppform]').forEach(f => f.onsubmit = e => {

@@ -354,6 +354,20 @@ html.dark .pp-bar .tp-seg button.on,html.dark .pp-tier button.on{border-color:va
 html.dark .pp-sel>span{color:#b3b8c3}
 html.dark .pp-sel select{border:1px solid #2e3e56;background:#151c26;color:var(--navy-text)}
 html.dark .pp-count{color:#bdc3d0}
+html.dark .ppr-crop{background:#151c26;border:1px solid #2f3a4f}
+html.dark .ppr-stem{border-bottom:1px dashed #2e3e56}
+html.dark .ppr-ms{border-color:#3e5142;background:#151d28}
+html.dark .ppv-in{background:#151c26}
+html.dark .ppv-h{border-bottom:1px solid #2b384e}
+html.dark .ppv-h b{color:var(--navy-text)}
+html.dark .ppv-h small{color:#b3b8c3}
+html.dark .ppv-x{background:#19202c}
+html.dark .ppv-tabs button{border:1px solid #2e3e56;background:#151c26;color:var(--navy-text)}
+html.dark .ppv-tabs button[aria-selected="true"]{border-color:var(--navy-text)}
+html.dark .ppv-bar{border-bottom:1px solid #2b384e;color:#bdc3d0}
+html.dark .ppv-bar button{border:1px solid #2e3e56;background:#151c26}
+html.dark .ppv-c{background:#18202c}
+html.dark .ppv-c>div{background:#151c26}
 
 /* hand-tuned extras */
 html.dark .app-bg{background:linear-gradient(180deg,#0b111a 0%,#0d1420 60%,#12130f 100%)}
