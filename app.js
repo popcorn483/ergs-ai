@@ -2645,10 +2645,10 @@ async function renderPapers() {
   const qOf = quals.filter(q => q.s === PP.subj);
   for (const q of qOf) if (!PP.data[q.k]) { body.innerHTML = '<p class="muted">Loading…</p>'; try { PP.data[q.k] = await ppLoad(q.k + '.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load this subject. Try again in a moment.</p>'; return; } if (location.hash !== '#papers') return; }
   const levels = [];
-  qOf.sort((a, b) => a.l.localeCompare(b.l) * -1).forEach(q => { const D = PP.data[q.k], tiers = [...new Set(D.papers.filter(p => !p.ga).map(p => p.t).filter(Boolean))]; if (tiers.length > 1) { levels.push({ v: q.k + '|H', label: q.l + ' Higher', k: q.k, t: 'H' }); levels.push({ v: q.k + '|F', label: q.l + ' Foundation', k: q.k, t: 'F' }); } else levels.push({ v: q.k + '|', label: q.l, k: q.k, t: '' }); });
+  qOf.sort((a, b) => a.l.localeCompare(b.l) * -1).forEach(q => { const D = PP.data[q.k], tiers = [...new Set(D.papers.filter(p => !p.ga && !p.mv).map(p => p.t).filter(Boolean))]; if (tiers.length > 1) { levels.push({ v: q.k + '|H', label: q.l + ' Higher', k: q.k, t: 'H' }); levels.push({ v: q.k + '|F', label: q.l + ' Foundation', k: q.k, t: 'F' }); } else levels.push({ v: q.k + '|', label: q.l, k: q.k, t: '' }); });
   let L = levels.find(x => x.v === PP.lvl); if (!L) { L = levels[0]; PP.lvl = L.v; PP.topic = null; }
   const D = PP.data[L.k];
-  const qs = D.qs.filter(q => !D.papers[q[0]].ga && (!L.t || !D.papers[q[0]].t || D.papers[q[0]].t === L.t));   /* ga: Irish-medium version of a paper */
+  const qs = D.qs.filter(q => !D.papers[q[0]].ga && !D.papers[q[0]].mv && (!L.t || !D.papers[q[0]].t || D.papers[q[0]].t === L.t));   /* ga: Irish-medium version, mv: modified (MV) version */
   const count = i => qs.filter(q => i < 0 ? q[5] < 0 : q[5] === i || q[6] === i).length;
   const units = [...new Set(D.topics.map(t => t[0]))];
   const topicOpts = units.map(u => `<optgroup label="${esc(D.unitNames?.[u] || ppUnit(u) || 'Topics')}">${D.topics.map((t, i) => [t, i]).filter(([t, i]) => t[0] === u && count(i)).map(([t, i]) => `<option value="${i}">${esc(t[1])} (${count(i)})</option>`).join('')}</optgroup>`).join('') + (count(-1) ? `<optgroup label="Other"><option value="-1">Mixed or other topics (${count(-1)})</option></optgroup>` : '');
