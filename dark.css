@@ -387,6 +387,8 @@ html.dark .ppg-i dt{color:var(--navy-text)}
 html.dark .ppg-q{color:#b3b8c3}
 html.dark .ppg-b{border:1px solid #2e3e56;color:var(--navy-text)}
 html.dark .ppg-b:hover{border-color:var(--navy-text)}
+html.dark .ppg-ccea{border:1px solid #2e3e56;background:#161e2a}
+html.dark .ppg-ccea small{color:#b3b8c3}
 html.dark .pp-exp h3{color:var(--navy-text)}
 html.dark .pp-exp legend{color:#b3b8c3}
 

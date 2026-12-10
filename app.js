@@ -2553,7 +2553,13 @@ const PPR = (() => {
   const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/';
   let lib = null; const docs = new Map();
   const pdfjs = () => lib || (lib = import(LIB + 'pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = LIB + 'pdf.worker.min.mjs'; return m; }).catch(e => { lib = null; throw e; }));
-  const getDoc = url => { if (!docs.has(url)) docs.set(url, (async () => { const b = await fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); const u = await dec(new Uint8Array(b)); return (await pdfjs()).getDocument({ data: u }).promise; })().catch(e => { docs.delete(url); throw e; })); return docs.get(url); };
+  const getBytes = async url => {   /* "file.bin#3": a big file stored as file.bin.0, .1, .2 (GitHub's file-size limits) */
+    const [u, n] = url.split('#'), get = x => fetch(x).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+    if (!n) return new Uint8Array(await get(u));
+    const parts = await Promise.all(Array.from({ length: +n }, (_, i) => get(u + '.' + i))), out = new Uint8Array(parts.reduce((a, b) => a + b.byteLength, 0));
+    let o = 0; for (const b of parts) { out.set(new Uint8Array(b), o); o += b.byteLength; } return out;
+  };
+  const getDoc = url => { if (!docs.has(url)) docs.set(url, (async () => { const u = await dec(await getBytes(url)); return (await pdfjs()).getDocument({ data: u }).promise; })().catch(e => { docs.delete(url); throw e; })); return docs.get(url); };
   async function bands(el, doc, C, z, tr) {
     const frag = document.createDocumentFragment(), dpr = Math.min(2, window.devicePixelRatio || 1), W = el.clientWidth || 640;
     for (const [pn, t, b] of C) {
@@ -2575,7 +2581,7 @@ const PPR = (() => {
       const b = document.createElement('div'); el.append(b); await bands(b, doc, C, 1, tr);
     } catch (e) { el.innerHTML = '<p class="ppr-load">Couldn’t load this paper. Check your connection and try again.</p>'; }
   }
-  const files = (D, slug, pi) => { const b = (D.host || '') + 'papers/pdf/' + slug + '/' + pi, x = (D.xhost || D.host || '') + 'papers/pdf/' + slug + '/'; return { paper: b + '-q.bin', ms: b + '-m.bin', audio: n => x + (D.papers[pi].ai ?? pi) + '-a' + n + '.bin'   /* ai: audio file stored under another paper's number */, rep: ri => x + 'r' + ri + '.bin' }; };   /* D.xhost: where a course's listening audio and examiner reports live */   /* D.host: another github.io repo when a course's papers live elsewhere */
+  const files = (D, slug, pi) => { const b = (D.papers[pi].h || D.host || '') + 'papers/pdf/' + slug + '/' + pi,   /* p.h: a paper stored in a different repo from the rest of its course */ x = (D.xhost || D.host || '') + 'papers/pdf/' + slug + '/'; const P = D.papers[pi]; return { paper: b + '-q.bin' + (P.sq ? '#' + P.sq : ''), ms: b + '-m.bin' + (P.sm ? '#' + P.sm : ''), audio: n => x + (D.papers[pi].ai ?? pi) + '-a' + n + '.bin'   /* ai: audio file stored under another paper's number */, rep: ri => x + 'r' + ri + '.bin' }; };   /* D.xhost: where a course's listening audio and examiner reports live */   /* D.host: another github.io repo when a course's papers live elsewhere */
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); x.target._go && x.target._go(); } }), { rootMargin: '800px 0px' }) : null;
   function viewer(D, slug, q, which) {
     const p = D.papers[q[0]], F = files(D, slug, q[0]);
@@ -2658,7 +2664,12 @@ const PPR = (() => {
     pdf.save(plain(o.file).replace(/[\\/:*?"<>|]/g, '') + '.pdf');
     return rd.length;
   }
-  return { wire, exportPdf, viewer, pdfLib: jsPDFlib };
+  /* a whole CCEA document (e.g. its own glossary), decrypted and opened in a new tab */
+  async function openFile(url, w) {
+    try { const blob = new Blob([await dec(await getBytes(url))], { type: 'application/pdf' }), u = URL.createObjectURL(blob); if (w && !w.closed) w.location = u; else window.open(u, '_blank'); }
+    catch (e) { if (w) w.close(); toast('Couldn’t open that document. Check your connection and try again.'); }
+  }
+  return { wire, exportPdf, viewer, openFile, pdfLib: jsPDFlib };
 })();
 let PAPERLINKS = {};
 const PP = { idx: null, data: {}, subj: null, lvl: null, tier: null, unit: '', topic: null, view: ['q', 'heat', 'gloss'].includes(localStorage.getItem('ergsNL.ppview')) ? localStorage.getItem('ergsNL.ppview') : 'q', ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') !== '0', open: null };
@@ -2693,8 +2704,8 @@ function ppHeat(body, D, qs, L) {
 }
 /* Key terms: words CCEA asks pupils to define, with our own short definition and the past questions (mark scheme one tap away) that asked for it. */
 async function ppGloss(body, D, L, inSel) {
-  if (typeof D.gloss === 'string' || D.gloss === 1) { body.innerHTML = '<p class="muted">Loading…</p>'; try { D.gloss = (await ppLoad('gloss/' + L.k + '.json')).terms; } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the key terms. Try again in a moment.</p>'; return; } }
-  const all = D.gloss.map((g, i) => ({ ...g, i, rows: (g.r || []).map(r => D.qs[r]).filter(q => q && inSel.has(q)) })).filter(g => g.rows.length || (!g.r?.length && (!g.st || g.st === L.st)));
+  if (D.gloss && (typeof D.gloss === 'string' || D.gloss === 1)) { body.innerHTML = '<p class="muted">Loading…</p>'; try { D.gloss = (await ppLoad('gloss/' + L.k + '.json')).terms; } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the key terms. Try again in a moment.</p>'; return; } }
+  const all = (D.gloss || []).map((g, i) => ({ ...g, i, rows: (g.r || []).map(r => D.qs[r]).filter(q => q && inSel.has(q)) })).filter(g => g.rows.length || (!g.r?.length && (!g.st || g.st === L.st)));
   const tname = t => t >= 0 && D.topics[t] ? D.topics[t][1] : 'Other key terms';
   const qn = q => { const p = D.papers[q[0]]; return [p.y, p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.t === 'F' ? 'F' : p.t === 'H' ? 'H' : '', 'Q' + q[1]].filter(Boolean).join(' '); };
   const draw = f => {
@@ -2703,8 +2714,12 @@ async function ppGloss(body, D, L, inSel) {
     $('#ppgL').innerHTML = list.length ? groups.map(t => `<h3 class="ppg-h">${esc(tname(t))}</h3><dl class="ppg">${list.filter(g => (g.tp ?? -1) === t).sort((a, b) => a.t.localeCompare(b.t)).map(g => `<div class="ppg-i"><dt>${esc(g.t)}</dt><dd>${esc(g.d)}${g.rows.length ? `<span class="ppg-q">Asked in ${g.rows.slice(0, 6).map(q => `<button type="button" class="ppg-b" data-ppgq="${D.qs.indexOf(q)}">${esc(qn(q))}</button>`).join('')}${g.rows.length > 6 ? ` <small>+${g.rows.length - 6} more</small>` : ''}</span>` : ''}</dd></div>`).join('')}</dl>`).join('') : '<p class="muted">No key terms match.</p>';
     $('#ppgL').querySelectorAll('[data-ppgq]').forEach(b => b.onclick = () => { const q = D.qs[+b.dataset.ppgq]; if (D.papers[q[0]].f && q[7]) PPR.viewer(D, L.k, q, D.papers[q[0]].ms && q[9] ? 'ms' : 'paper'); else toast('That paper isn’t in the reader yet.'); });
   };
-  body.innerHTML = `<p class="pp-count">${all.length} key terms CCEA expects pupils to define for ${esc(D.s)} ${esc(L.label)}. Definitions are short teaching versions; tap a past question to see exactly what the mark scheme credited.</p>
-    <div class="ppg-tools"><input type="search" id="ppgF" placeholder="Search key terms" aria-label="Search key terms"><button type="button" class="pp-dl" id="ppgD">⬇ Download glossary</button></div><div id="ppgL"></div>`;
+  const cdocs = (D.cdocs || []).filter(c => !/\((Biology|Chemistry|Physics)\)/.test(c.t) || c.t.includes('(' + PP.sci + ')'));   /* Double Award: just this science's glossary */
+  const cd = cdocs.length ? `<div class="ppg-ccea"><b>CCEA’s own glossary</b> <small>(word for word, as CCEA publishes it)</small><div>${cdocs.map((c, i) => `<button type="button" class="ppg-b" data-ppgc="${i}">📄 ${esc(c.t)}</button>`).join('')}</div></div>` : '';
+  body.innerHTML = cd + (all.length ? `<p class="pp-count">${all.length} key terms CCEA has asked pupils to define for ${esc(/Award\)/.test(L.label) ? 'Science' : D.s)} ${esc(L.label)}. Definitions are short teaching versions; tap a past question to see exactly what the mark scheme credited, word for word.</p>` : (D.gloss ? '<p class="pp-count">No key-term questions in this selection.</p>' : ''))
+    + (all.length ? `<div class="ppg-tools"><input type="search" id="ppgF" placeholder="Search key terms" aria-label="Search key terms"><button type="button" class="pp-dl" id="ppgD">⬇ Download glossary</button></div><div id="ppgL"></div>` : '');
+  body.querySelectorAll('[data-ppgc]').forEach(b => b.onclick = () => PPR.openFile(cdocs[+b.dataset.ppgc].u, window.open('', '_blank')));
+  if (!all.length) return;
   draw('');
   $('#ppgF').oninput = e => draw(e.target.value.trim().toLowerCase());
   $('#ppgD').onclick = async () => {
@@ -2723,18 +2738,28 @@ async function renderPapers() {
   if (!PP.idx) { body.innerHTML = '<p class="muted">Loading…</p>'; try { PP.idx = await ppLoad('index.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the past papers. Check your connection and try again.</p>'; return; } }
   const quals = PP.idx.quals, mine = mySubjects() || [];
   const isMine = s => mine.some(m => m === s || quals.some(q => q.s === s && (q.alias || []).includes(m)));
-  const subjects = [...new Set(quals.map(q => q.s))].sort((a, b) => (isMine(b) - isMine(a)) || a.localeCompare(b));
+  /* Science: one entry, then Biology / Chemistry / Physics, then GCSE (Triple / Double / Single Award) / AS / A2 */
+  const SCI = ['Biology', 'Chemistry', 'Physics'], isSci = s => SCI.includes(s) || /^Science \(/.test(s);
+  const AWARD = { T: 'Triple Award', D: 'Double Award', S: 'Single Award' };
+  const subjects = [...new Set(quals.map(q => isSci(q.s) ? 'Science' : q.s))].sort((a, b) => (isMine(b) - isMine(a)) || a.localeCompare(b));
   if (!subjects.includes(PP.subj)) { PP.subj = subjects[0]; PP.lvl = null; PP.topic = null; }
-  const qOf = quals.filter(q => q.s === PP.subj);
+  const sciMode = PP.subj === 'Science';
+  if (sciMode && !SCI.includes(PP.sci)) PP.sci = 'Biology';
+  const awardQ = { T: quals.find(q => q.l === 'GCSE' && q.s === PP.sci), D: quals.find(q => q.s === 'Science (Double Award)'), S: quals.find(q => q.s === 'Science (Single Award)') };
+  if (sciMode && !awardQ[PP.award]) PP.award = 'T';
+  const qOf = sciMode ? quals.filter(q => (q.s === PP.sci && q.l !== 'GCSE') || q === awardQ[PP.award]) : quals.filter(q => q.s === PP.subj);
   for (const q of qOf) if (!PP.data[q.k]) { body.innerHTML = '<p class="muted">Loading…</p>'; try { PP.data[q.k] = await ppLoad(q.k + '.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load this subject. Try again in a moment.</p>'; return; } if (location.hash !== '#papers') return; }
   /* Subject → Level (GCSE / AS / A2) → Tier (only where a level has both) → Unit → Topic */
-  const shown = p => !p.ga && !p.mv && !p.sp;   /* ga: Irish-medium, mv: modified (MV) version, sp: speaking unit */
+  const shown = p => !p.ga && !p.mv && !p.sp && !p.dup;   /* ga: Irish-medium, mv: modified (MV) version, sp: speaking unit, dup: same paper listed twice by CCEA */
   const stage = (q, p) => q.l === 'GCSE' ? 'GCSE' : /^AS/.test(p.u) ? 'AS' : /^A2/.test(p.u) ? 'A2' : 'A Level';
   const levels = [];
   qOf.sort((a, b) => a.l.localeCompare(b.l) * -1).forEach(q => { const D = PP.data[q.k]; ['GCSE', 'AS', 'A2', 'A Level'].forEach(st => { if (D.papers.some(p => shown(p) && stage(q, p) === st)) levels.push({ v: q.k + '|' + st, label: st, k: q.k, st, q }); }); });
+  if (sciMode) levels.forEach(x => { x.v = 'sci|' + x.st; });
   let L = levels.find(x => x.v === PP.lvl); if (!L) { L = levels[0]; PP.lvl = L.v; PP.tier = null; PP.unit = ''; PP.topic = null; }
   const D = PP.data[L.k];
-  const inLvl = p => shown(p) && stage(L.q, p) === L.st;
+  const combined = sciMode && L.st === 'GCSE' && PP.award !== 'T', letter = (PP.sci || '')[0];
+  const sciUnit = p => !combined || !/^[BCP]\d/.test(p.u) || p.u[0] === letter;   /* Double / Single Award: only this science's units (practical units stay) */
+  const inLvl = p => shown(p) && stage(L.q, p) === L.st && sciUnit(p);
   const tiers = ['H', 'F'].filter(t => D.papers.some(p => inLvl(p) && p.t === t));
   if (tiers.length < 2) PP.tier = null; else if (!tiers.includes(PP.tier)) PP.tier = 'H';
   const inTier = p => inLvl(p) && (!PP.tier || !p.t || p.t === PP.tier);
@@ -2742,26 +2767,31 @@ async function renderPapers() {
   const unitList = [...new Set(D.papers.filter(inTier).map(p => p.u).filter(Boolean))].sort((a, b) => { const A = uKey(a), B = uKey(b); return A[0] - B[0] || A[1].localeCompare(B[1]) || A[2] - B[2]; });
   if (!unitList.includes(PP.unit)) PP.unit = '';
   const qs = D.qs.filter(q => { const p = D.papers[q[0]]; return inTier(p) && (!PP.unit || p.u === PP.unit); });
-  const LL = { ...L, label: [L.st, PP.tier === 'H' ? 'Higher' : PP.tier === 'F' ? 'Foundation' : '', PP.unit ? ppUnit(PP.unit) : ''].filter(Boolean).join(' ') };
-  const count = i => qs.filter(q => i < 0 ? q[5] < 0 : q[5] === i || q[6] === i).length;
+  const LL = { ...L, label: [L.st, combined ? PP.sci + ' (' + AWARD[PP.award] + ')' : sciMode && L.st === 'GCSE' ? '(' + AWARD.T + ')' : '', PP.tier === 'H' ? 'Higher' : PP.tier === 'F' ? 'Foundation' : '', PP.unit ? ppUnit(PP.unit) : ''].filter(Boolean).join(' ') };
+  const tOk = t => !combined || t[0] === letter || (t[0] === '*' && (t[1].startsWith(PP.sci) || !SCI.some(x => t[1].startsWith(x))));   /* Double / Single Award: this science's topics only */
+  const count = i => i >= 0 && !tOk(D.topics[i]) ? 0 : qs.filter(q => i < 0 ? q[5] < 0 : q[5] === i || q[6] === i).length;
   const units = [...new Set(D.topics.map(t => t[0]))];
   const topicOpts = units.map(u => { const o = D.topics.map((t, i) => [t, i]).filter(([t, i]) => t[0] === u && count(i)).map(([t, i]) => `<option value="${i}">${esc(t[1])} (${count(i)})</option>`).join(''); return o ? `<optgroup label="${esc(D.unitNames?.[u] || ppUnit(u) || 'Topics')}">${o}</optgroup>` : ''; }).join('') + (count(-1) ? `<optgroup label="Other"><option value="-1">Mixed or other topics (${count(-1)})</option></optgroup>` : '');
   if (PP.topic === null || !count(PP.topic)) PP.topic = D.topics.findIndex((t, i) => count(i));
   const mineN = subjects.filter(isMine).length;
   const sel = (id, label, opts, wide) => `<label class="pp-sel${wide ? ' pp-sel-wide' : ''}"><span>${label}</span><select id="${id}">${opts}</select></label>`;
   bar.innerHTML = sel('ppSubj', 'Subject', subjects.map((s, i) => `${i === mineN && mineN ? '<option disabled>──────────</option>' : ''}<option${s === PP.subj ? ' selected' : ''}>${esc(s)}</option>`).join(''))
+    + (sciMode ? sel('ppSci', 'Science', SCI.map(x => `<option${x === PP.sci ? ' selected' : ''}>${x}</option>`).join('')) : '')
     + sel('ppLvl', 'Level', levels.map(x => `<option value="${esc(x.v)}"${x.v === PP.lvl ? ' selected' : ''}>${esc(x.label)}</option>`).join(''))
+    + (sciMode && L.st === 'GCSE' ? sel('ppAward', 'Award', Object.keys(AWARD).filter(a => awardQ[a]).map(a => `<option value="${a}"${a === PP.award ? ' selected' : ''}>${AWARD[a]}</option>`).join('')) : '')
     + (tiers.length > 1 ? sel('ppTier', 'Tier', tiers.map(t => `<option value="${t}"${t === PP.tier ? ' selected' : ''}>${t === 'H' ? 'Higher' : 'Foundation'}</option>`).join('')) : '')
     + (unitList.length > 1 ? sel('ppUnit', 'Unit', `<option value="">All units</option>` + unitList.map(u => `<option value="${esc(u)}"${u === PP.unit ? ' selected' : ''}>${esc(D.paperUnitNames?.[u] ? ppUnit(u) + ': ' + D.paperUnitNames[u] : ppUnit(u))}</option>`).join('')) : '')
     + (PP.view === 'q' ? sel('ppTopic', 'Topic', topicOpts, true) : '')
-    + `<div class="pp-view" role="group" aria-label="View"><button type="button" data-ppview-mode="q" aria-pressed="${PP.view === 'q'}">Questions</button><button type="button" data-ppview-mode="heat" aria-pressed="${PP.view === 'heat'}">Heat map</button>${D.gloss ? `<button type="button" data-ppview-mode="gloss" aria-pressed="${PP.view === 'gloss'}">Key terms</button>` : ''}</div>`
+    + `<div class="pp-view" role="group" aria-label="View"><button type="button" data-ppview-mode="q" aria-pressed="${PP.view === 'q'}">Questions</button><button type="button" data-ppview-mode="heat" aria-pressed="${PP.view === 'heat'}">Heat map</button>${D.gloss || D.cdocs ? `<button type="button" data-ppview-mode="gloss" aria-pressed="${PP.view === 'gloss'}">Key terms</button>` : ''}</div>`
     + (PP.view === 'q' ? `<div class="pp-togs"><label class="pp-tog"><input type="checkbox" id="ppMs"${PP.ms ? ' checked' : ''}> Mark schemes</label><label class="pp-tog"><input type="checkbox" id="ppEr"${PP.er ? ' checked' : ''}> Examiner reports</label><button type="button" class="pp-dl" id="ppDl">⬇ Download these questions</button></div>` : '');
   bar.querySelectorAll('[data-ppview-mode]').forEach(b => b.onclick = () => { PP.view = b.dataset.ppviewMode; localStorage.setItem('ergsNL.ppview', PP.view); renderPapers(); });
   $('#ppSubj').onchange = e => { PP.subj = e.target.value; PP.lvl = null; PP.tier = null; PP.unit = ''; PP.topic = null; PP.open = null; renderPapers(); };
   $('#ppLvl').onchange = e => { PP.lvl = e.target.value; PP.tier = null; PP.unit = ''; PP.topic = null; PP.open = null; renderPapers(); };
+  if ($('#ppSci')) $('#ppSci').onchange = e => { PP.sci = e.target.value; PP.lvl = null; PP.tier = null; PP.unit = ''; PP.topic = null; PP.open = null; renderPapers(); };
+  if ($('#ppAward')) $('#ppAward').onchange = e => { PP.award = e.target.value; PP.lvl = null; PP.tier = null; PP.unit = ''; PP.topic = null; PP.open = null; renderPapers(); };
   if ($('#ppTier')) $('#ppTier').onchange = e => { PP.tier = e.target.value; PP.unit = ''; PP.topic = null; renderPapers(); };
   if ($('#ppUnit')) $('#ppUnit').onchange = e => { PP.unit = e.target.value; PP.topic = null; renderPapers(); };
-  if (PP.view === 'gloss' && !D.gloss) PP.view = 'q';
+  if (PP.view === 'gloss' && !D.gloss && !D.cdocs) PP.view = 'q';
   if (PP.view === 'heat') { ppHeat(body, D, qs, LL); return; }
   if (PP.view === 'gloss') { ppGloss(body, D, LL, new Set(qs)); return; }
   $('#ppTopic').value = String(PP.topic);
