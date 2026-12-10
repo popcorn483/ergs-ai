@@ -2575,7 +2575,7 @@ const PPR = (() => {
       const b = document.createElement('div'); el.append(b); await bands(b, doc, C, 1, tr);
     } catch (e) { el.innerHTML = '<p class="ppr-load">Couldn’t load this paper. Check your connection and try again.</p>'; }
   }
-  const files = (D, slug, pi) => { const b = (D.host || '') + 'papers/pdf/' + slug + '/' + pi, x = (D.xhost || D.host || '') + 'papers/pdf/' + slug + '/'; return { paper: b + '-q.bin', ms: b + '-m.bin', audio: n => x + pi + '-a' + n + '.bin', rep: ri => x + 'r' + ri + '.bin' }; };   /* D.xhost: where a course's listening audio and examiner reports live */   /* D.host: another github.io repo when a course's papers live elsewhere */
+  const files = (D, slug, pi) => { const b = (D.host || '') + 'papers/pdf/' + slug + '/' + pi, x = (D.xhost || D.host || '') + 'papers/pdf/' + slug + '/'; return { paper: b + '-q.bin', ms: b + '-m.bin', audio: n => x + (D.papers[pi].ai ?? pi) + '-a' + n + '.bin'   /* ai: audio file stored under another paper's number */, rep: ri => x + 'r' + ri + '.bin' }; };   /* D.xhost: where a course's listening audio and examiner reports live */   /* D.host: another github.io repo when a course's papers live elsewhere */
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); x.target._go && x.target._go(); } }), { rootMargin: '800px 0px' }) : null;
   function viewer(D, slug, q, which) {
     const p = D.papers[q[0]], F = files(D, slug, q[0]);
