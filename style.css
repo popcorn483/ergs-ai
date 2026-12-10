@@ -1638,3 +1638,10 @@ html.dark .pt-list details{background:#151e2b;border-color:#263246}html.dark .pt
 .pp-bar .tp-seg button,.pp-tier button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid #d6dbe6;background:#fff;color:var(--navy);cursor:pointer}
 .pp-bar .tp-seg button.on,.pp-tier button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .pp-tier button{font-size:13px;padding:6px 12px}
+.pp-bar{display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px;align-items:end}
+.pp-sel{display:flex;flex-direction:column;gap:5px}
+.pp-sel>span{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6b7488}
+.pp-sel select{width:100%;min-width:0;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid #d6dbe6;background:#fff;color:var(--navy)}
+.pp-togs{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.pp-count{margin:18px 0 0;color:#4a5468;font-size:14px}.pp-count a{color:inherit}
+@media (max-width:700px){.pp-bar{grid-template-columns:1fr}}

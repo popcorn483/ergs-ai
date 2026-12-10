@@ -2548,7 +2548,7 @@ function openPastTips() {
 
 /* ---------- Past papers by topic ---------- */
 let PAPERLINKS = {};
-const PP = { idx: null, data: {}, lvl: null, slug: null, topic: null, tier: '', ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') === '1', open: null };
+const PP = { idx: null, data: {}, subj: null, lvl: null, topic: null, ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') === '1', open: null };
 const ppUnit = u => /^AS\d/.test(u) ? 'AS ' + u.slice(2) : /^A2\d/.test(u) ? 'A2 ' + u.slice(2) : u ? 'Unit ' + u : '';
 const ppKey = p => [p.y, p.s, p.t, p.u, p.b, p.o].join('|');
 const ppPaperName = p => [ppUnit(p.u), p.b ? 'Booklet ' + p.b : '', p.o ? (/^P\d$/.test(p.o) ? 'Paper ' + p.o.slice(1) : 'Option ' + p.o) : '', p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : ''].filter(Boolean).join(' · ');
@@ -2556,65 +2556,56 @@ const ppPdf = (url, page) => url ? url + (page && /\.pdf(\?|$)/i.test(url.split(
 async function ppLoad(path) { const r = await fetch('papers/' + path + '?v=' + (window.SWV || '')); if (!r.ok) throw new Error(r.status); return r.json(); }
 async function renderPapers() {
   const bar = $('#ppBar'), body = $('#ppBody');
-  if (!PP.idx) { body.innerHTML = '<p class="muted">Loading the index…</p>'; try { PP.idx = await ppLoad('index.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the past paper index. Check your connection and try again.</p>'; return; } }
-  const mine = mySubjects() || [], lv = myLevels();
-  const quals = PP.idx.quals;
-  const subjMatch = (q, s) => q.s === s || (q.alias || []).includes(s);
-  if (!PP.lvl) { const pref = quals.find(q => mine.some(s => subjMatch(q, s) && (!(lv[s] || []).length || lv[s].includes(q.l)))); PP.lvl = pref ? pref.l : 'GCSE'; if (pref && !PP.slug) PP.slug = pref.k; }
-  const atLvl = quals.filter(q => q.l === PP.lvl).sort((a, b) => (mine.some(s => subjMatch(b, s)) - mine.some(s => subjMatch(a, s))) || a.s.localeCompare(b.s));
-  if (!atLvl.find(q => q.k === PP.slug)) { PP.slug = atLvl[0]?.k || null; PP.topic = null; }
-  const mineN = atLvl.filter(q => mine.some(s => subjMatch(q, s))).length;
-  bar.innerHTML = `<div class="tp-seg" role="group" aria-label="Level">${['GCSE', 'A Level'].map(l => `<button class="${PP.lvl === l ? 'on' : ''}" data-pplvl="${l}">${l}</button>`).join('')}</div>
-    <label class="pp-sel"><span class="sr-only">Subject</span><select id="ppSubj">${atLvl.map((q, i) => `${i === mineN && mineN ? '<option disabled>──────────</option>' : ''}<option value="${esc(q.k)}"${q.k === PP.slug ? ' selected' : ''}>${esc(q.s)}</option>`).join('')}</select></label>
-    <label class="pp-tog"><input type="checkbox" id="ppMs"${PP.ms ? ' checked' : ''}> Mark schemes</label>
-    <label class="pp-tog"><input type="checkbox" id="ppEr"${PP.er ? ' checked' : ''}> Examiner reports</label>`;
-  bar.querySelectorAll('[data-pplvl]').forEach(b => b.onclick = () => { PP.lvl = b.dataset.pplvl; PP.slug = null; PP.topic = null; renderPapers(); });
-  $('#ppSubj').onchange = e => { PP.slug = e.target.value; PP.topic = null; PP.tier = ''; renderPapers(); };
+  if (!PP.idx) { body.innerHTML = '<p class="muted">Loading…</p>'; try { PP.idx = await ppLoad('index.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the past papers. Check your connection and try again.</p>'; return; } }
+  const quals = PP.idx.quals, mine = mySubjects() || [];
+  const isMine = s => mine.some(m => m === s || quals.some(q => q.s === s && (q.alias || []).includes(m)));
+  const subjects = [...new Set(quals.map(q => q.s))].sort((a, b) => (isMine(b) - isMine(a)) || a.localeCompare(b));
+  if (!subjects.includes(PP.subj)) { PP.subj = subjects[0]; PP.lvl = null; PP.topic = null; }
+  const qOf = quals.filter(q => q.s === PP.subj);
+  for (const q of qOf) if (!PP.data[q.k]) { body.innerHTML = '<p class="muted">Loading…</p>'; try { PP.data[q.k] = await ppLoad(q.k + '.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load this subject. Try again in a moment.</p>'; return; } if (location.hash !== '#papers') return; }
+  const levels = [];
+  qOf.sort((a, b) => a.l.localeCompare(b.l) * -1).forEach(q => { const D = PP.data[q.k], tiers = [...new Set(D.papers.map(p => p.t).filter(Boolean))]; if (tiers.length > 1) { levels.push({ v: q.k + '|H', label: q.l + ' Higher', k: q.k, t: 'H' }); levels.push({ v: q.k + '|F', label: q.l + ' Foundation', k: q.k, t: 'F' }); } else levels.push({ v: q.k + '|', label: q.l, k: q.k, t: '' }); });
+  let L = levels.find(x => x.v === PP.lvl); if (!L) { L = levels[0]; PP.lvl = L.v; PP.topic = null; }
+  const D = PP.data[L.k];
+  const qs = D.qs.filter(q => !L.t || !D.papers[q[0]].t || D.papers[q[0]].t === L.t);
+  const count = i => qs.filter(q => i < 0 ? q[5] < 0 : q[5] === i || q[6] === i).length;
+  const units = [...new Set(D.topics.map(t => t[0]))];
+  const topicOpts = units.map(u => `<optgroup label="${esc(D.unitNames?.[u] || ppUnit(u) || 'Topics')}">${D.topics.map((t, i) => [t, i]).filter(([t, i]) => t[0] === u && count(i)).map(([t, i]) => `<option value="${i}">${esc(t[1])} (${count(i)})</option>`).join('')}</optgroup>`).join('') + (count(-1) ? `<optgroup label="Other"><option value="-1">Mixed or other topics (${count(-1)})</option></optgroup>` : '');
+  if (PP.topic === null || !count(PP.topic)) PP.topic = D.topics.findIndex((t, i) => count(i)); 
+  const mineN = subjects.filter(isMine).length;
+  bar.innerHTML = `<label class="pp-sel"><span>Subject</span><select id="ppSubj">${subjects.map((s, i) => `${i === mineN && mineN ? '<option disabled>──────────</option>' : ''}<option${s === PP.subj ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+    <label class="pp-sel"><span>Level</span><select id="ppLvl">${levels.map(x => `<option value="${esc(x.v)}"${x.v === PP.lvl ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
+    <label class="pp-sel pp-sel-wide"><span>Topic</span><select id="ppTopic">${topicOpts}</select></label>
+    <div class="pp-togs"><label class="pp-tog"><input type="checkbox" id="ppMs"${PP.ms ? ' checked' : ''}> Mark schemes</label><label class="pp-tog"><input type="checkbox" id="ppEr"${PP.er ? ' checked' : ''}> Examiner reports</label></div>`;
+  $('#ppTopic').value = String(PP.topic);
+  $('#ppSubj').onchange = e => { PP.subj = e.target.value; PP.lvl = null; PP.topic = null; PP.open = null; renderPapers(); };
+  $('#ppLvl').onchange = e => { PP.lvl = e.target.value; PP.topic = null; PP.open = null; renderPapers(); };
+  $('#ppTopic').onchange = e => { PP.topic = +e.target.value; PP.open = null; renderPapers(); };
   $('#ppMs').onchange = e => { PP.ms = e.target.checked; localStorage.setItem('ergsNL.ppms', PP.ms ? '1' : '0'); renderPapers(); };
   $('#ppEr').onchange = e => { PP.er = e.target.checked; localStorage.setItem('ergsNL.pper', PP.er ? '1' : '0'); renderPapers(); };
-  if (!PP.slug) { body.innerHTML = '<p class="muted">No subjects at this level yet – more are being added.</p>'; return; }
-  let D = PP.data[PP.slug];
-  if (!D) { body.innerHTML = '<p class="muted">Loading…</p>'; try { D = PP.data[PP.slug] = await ppLoad(PP.slug + '.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load this subject. Try again in a moment.</p>'; return; } if (location.hash !== '#papers') return; }
-  const L = PAPERLINKS[PP.slug] || {};
-  const tiers = [...new Set(D.papers.map(p => p.t).filter(Boolean))];
-  const qs = D.qs.filter(q => !PP.tier || D.papers[q[0]].t === PP.tier || !D.papers[q[0]].t);
-  const zipLink = `<a class="linkbtn" href="https://apps.ccea.org.uk/pastpapers/${esc(D.zip)}" target="_blank" rel="noopener">⬇ All ${esc(D.l)} ${esc(D.s)} papers from CCEA (.zip)</a>`;
-  const tierSeg = tiers.length > 1 ? `<div class="tp-seg pp-tier" role="group" aria-label="Tier">${[['', 'Both tiers'], ['F', 'Foundation'], ['H', 'Higher']].map(([v, l]) => `<button class="${PP.tier === v ? 'on' : ''}" data-pptier="${v}">${l}</button>`).join('')}</div>` : '';
-  if (PP.topic === null) {
-    const units = [...new Set(D.topics.map(t => t[0]))];
-    const stat = i => { const m = qs.filter(q => q[5] === i || q[6] === i); return { n: m.length, mk: m.reduce((a, q) => a + q[3], 0), ys: m.map(q => D.papers[q[0]].y) }; };
-    const other = qs.filter(q => q[5] < 0).length;
-    const yrs = D.papers.map(p => p.y).filter(Boolean);
-    body.innerHTML = `<div class="pp-sub"><h2>${esc(D.l)} ${esc(D.s)}</h2><p class="muted">${qs.length} questions from ${D.papers.length} papers, ${Math.min(...yrs)}–${Math.max(...yrs)}. ${zipLink}</p>${tierSeg}</div>
-      ${units.map(u => `<h3 class="pp-unit">${esc(D.unitNames?.[u] || ppUnit(u) || 'Topics')}</h3><div class="pp-grid">${D.topics.map((t, i) => [t, i]).filter(([t]) => t[0] === u).map(([t, i]) => { const s = stat(i); return `<button class="pp-topic" data-pptopic="${i}"${s.n ? '' : ' disabled'}><b>${esc(t[1])}</b><span>${s.n} question${s.n === 1 ? '' : 's'} · ${s.mk} marks</span>${s.n ? `<i>${Math.min(...s.ys)}–${Math.max(...s.ys)}</i>` : ''}</button>`; }).join('')}</div>`).join('')}
-      ${other ? `<h3 class="pp-unit">Other</h3><div class="pp-grid"><button class="pp-topic" data-pptopic="-1"><b>Mixed or other topics</b><span>${other} questions</span></button></div>` : ''}
-      <p class="pp-note muted">Topics are matched automatically from each question’s wording, so the odd question may sit under a neighbouring topic. Questions spanning two topics appear under both. Papers © CCEA – this page indexes them and links to CCEA’s own files.</p>`;
-  } else {
-    const ti = PP.topic;
-    const list = qs.filter(q => ti < 0 ? q[5] < 0 : q[5] === ti || q[6] === ti).sort((a, b) => { const A = D.papers[a[0]], B = D.papers[b[0]]; return (B.y - A.y) || String(A.u).localeCompare(String(B.u)) || String(A.t).localeCompare(String(B.t)) || (parseInt(String(a[1]).replace(/\D/g, '')) - parseInt(String(b[1]).replace(/\D/g, ''))); });
-    const tot = list.reduce((a, q) => a + q[3], 0);
-    let lastY = null;
-    body.innerHTML = `<div class="pp-sub"><button class="linkbtn pp-back" data-ppback>← All ${esc(D.s)} topics</button><h2>${esc(ti < 0 ? 'Mixed or other topics' : D.topics[ti][1])}</h2><p class="muted">${list.length} questions · ${tot} marks in total. ${zipLink}</p>${tierSeg}</div>
-      <ol class="pp-list">${list.map(q => {
-        const p = D.papers[q[0]], k = ppKey(p), lk = L[k] || {}, er = L['er|' + p.y + '|' + p.s] || '';
-        const qn = String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1];
-        const head = p.y !== lastY ? `<li class="pp-year">${p.y}</li>` : ''; lastY = p.y;
-        const btn = (url, label, page, cls) => url ? `<a class="pp-btn ${cls}" href="${esc(ppPdf(url, page))}" target="_blank" rel="noopener">${label}${page ? ` <small>p.${page}</small>` : ''}</a>` : `<span class="pp-btn ${cls} off" title="${canManage() ? 'Add the link with ✎ Links' : 'Use the CCEA zip above'}">${label}${page ? ` <small>p.${page}</small>` : ''}</span>`;
-        const ed = canManage() ? `<button class="linkbtn pp-edit" data-ppedit="${esc(k)}">✎ Links</button>` : '';
-        const form = PP.open === k ? `<form class="pp-form" data-ppform="${esc(k)}"><label>Question paper PDF link<input name="qp" type="url" value="${esc(lk.qp || '')}" placeholder="https://…/paper.pdf"></label><label>Mark scheme PDF link<input name="ms" type="url" value="${esc(lk.ms || '')}" placeholder="https://…/mark-scheme.pdf"></label><label>Chief examiner report for ${esc(p.s)} ${p.y} (whole subject)<input name="er" type="url" value="${esc(er)}" placeholder="https://…/report.pdf"></label><div><button class="btn primary" type="submit">Save links</button> <button class="linkbtn" type="button" data-ppclose>Cancel</button></div><p class="muted">Links ending in .pdf open at the right page. Everyone sees these.</p></form>` : '';
-        return `${head}<li class="pp-q"><div class="pp-qh"><b>${qn}</b><span>${esc(p.s === 'Summer' ? '' : p.s + ' · ')}${esc(ppPaperName(p))}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
-          <div class="pp-acts">${btn(lk.qp, 'Paper', q[2], 'qp')}${PP.ms && p.ms ? btn(lk.ms, 'Mark scheme', q[4], 'ms') : ''}${PP.er ? btn(er, 'Examiner report', 0, 'er') : ''}${ed}</div>${form}</li>`;
-      }).join('')}</ol>`;
-    body.querySelector('[data-ppback]').onclick = () => { PP.topic = null; PP.open = null; renderPapers(); scrollTo(0, 0); };
-    body.querySelectorAll('[data-ppedit]').forEach(b => b.onclick = () => { PP.open = PP.open === b.dataset.ppedit ? null : b.dataset.ppedit; renderPapers(); });
-    body.querySelectorAll('[data-ppclose]').forEach(b => b.onclick = () => { PP.open = null; renderPapers(); });
-    body.querySelectorAll('[data-ppform]').forEach(f => f.onsubmit = e => {
-      e.preventDefault(); const k = f.dataset.ppform, p = D.papers.find(x => ppKey(x) === k), v = n => f.elements[n].value.trim();
-      PAPERLINKS[PP.slug] = { ...(PAPERLINKS[PP.slug] || {}), [k]: { qp: v('qp'), ms: v('ms') }, ['er|' + p.y + '|' + p.s]: v('er') };
-      saveTipState({ paperLinks: { [PP.slug]: { [k]: { qp: v('qp'), ms: v('ms') }, ['er|' + p.y + '|' + p.s]: v('er') } } }, 'Links saved for everyone');
-      PP.open = null; renderPapers();
-    });
-  }
-  body.querySelectorAll('[data-pptopic]').forEach(b => b.onclick = () => { PP.topic = +b.dataset.pptopic; renderPapers(); scrollTo(0, 0); });
-  body.querySelectorAll('[data-pptier]').forEach(b => b.onclick = () => { PP.tier = b.dataset.pptier; renderPapers(); });
+  const ti = PP.topic, LK = PAPERLINKS[L.k] || {};
+  const list = qs.filter(q => ti < 0 ? q[5] < 0 : q[5] === ti || q[6] === ti).sort((a, b) => { const A = D.papers[a[0]], B = D.papers[b[0]]; return (B.y - A.y) || String(A.s).localeCompare(String(B.s)) || String(A.u).localeCompare(String(B.u)) || (parseInt(String(a[1]).replace(/\D/g, '')) - parseInt(String(b[1]).replace(/\D/g, ''))); });
+  const tot = list.reduce((a, q) => a + q[3], 0);
+  let lastY = null;
+  body.innerHTML = `<p class="pp-count">${list.length} question${list.length === 1 ? '' : 's'} · ${tot} marks · <a href="https://apps.ccea.org.uk/pastpapers/${esc(D.zip)}" target="_blank" rel="noopener">all ${esc(D.s)} papers from CCEA ⬇</a></p>
+    <ol class="pp-list">${list.map(q => {
+      const p = D.papers[q[0]], k = ppKey(p), lk = LK[k] || {}, er = LK['er|' + p.y + '|' + p.s] || '';
+      const qn = String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1];
+      const head = p.y !== lastY ? `<li class="pp-year">${p.y}</li>` : ''; lastY = p.y;
+      const btn = (url, label, page, cls) => url ? `<a class="pp-btn ${cls}" href="${esc(ppPdf(url, page))}" target="_blank" rel="noopener">${label}${page ? ` <small>p.${page}</small>` : ''}</a>` : `<span class="pp-btn ${cls} off">${label}${page ? ` <small>p.${page}</small>` : ''}</span>`;
+      const ed = canManage() ? `<button class="linkbtn pp-edit" data-ppedit="${esc(k)}">✎ Links</button>` : '';
+      const form = PP.open === k ? `<form class="pp-form" data-ppform="${esc(k)}"><label>Question paper PDF link<input name="qp" type="url" value="${esc(lk.qp || '')}" placeholder="https://…/paper.pdf"></label><label>Mark scheme PDF link<input name="ms" type="url" value="${esc(lk.ms || '')}" placeholder="https://…/mark-scheme.pdf"></label><label>Chief examiner report, ${esc(p.s)} ${p.y}<input name="er" type="url" value="${esc(er)}" placeholder="https://…/report.pdf"></label><div><button class="btn primary" type="submit">Save links</button> <button class="linkbtn" type="button" data-ppclose>Cancel</button></div></form>` : '';
+      const pn = [p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.b ? 'Booklet ' + p.b : '', p.o ? (/^P\d$/.test(p.o) ? 'Paper ' + p.o.slice(1) : 'Option ' + p.o) : ''].filter(Boolean).join(' · ');
+      return `${head}<li class="pp-q"><div class="pp-qh"><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
+        <div class="pp-acts">${btn(lk.qp, 'Question', q[2], 'qp')}${PP.ms && p.ms ? btn(lk.ms, 'Mark scheme', q[4], 'ms') : ''}${PP.er ? btn(er, 'Examiner report', 0, 'er') : ''}${ed}</div>${form}</li>`;
+    }).join('')}</ol>`;
+  body.querySelectorAll('[data-ppedit]').forEach(b => b.onclick = () => { PP.open = PP.open === b.dataset.ppedit ? null : b.dataset.ppedit; renderPapers(); });
+  body.querySelectorAll('[data-ppclose]').forEach(b => b.onclick = () => { PP.open = null; renderPapers(); });
+  body.querySelectorAll('[data-ppform]').forEach(f => f.onsubmit = e => {
+    e.preventDefault(); const k = f.dataset.ppform, p = D.papers.find(x => ppKey(x) === k), v = n => f.elements[n].value.trim();
+    const patch = { [k]: { qp: v('qp'), ms: v('ms') }, ['er|' + p.y + '|' + p.s]: v('er') };
+    PAPERLINKS[L.k] = { ...(PAPERLINKS[L.k] || {}), ...patch };
+    saveTipState({ paperLinks: { [L.k]: patch } }, 'Links saved for everyone');
+    PP.open = null; renderPapers();
+  });
 }
