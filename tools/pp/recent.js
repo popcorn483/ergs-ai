@@ -7,11 +7,12 @@ const pkey = p => [p.y, p.s, p.t, p.u, p.b, p.o].join('|');
 const mkey = m => [m.y, m.ser, m.tier, m.unit, m.bk, m.opt].join('|');
 window.recentList = async (base) => {
   const html = await window.getC(base + '/past-papers-mark-schemes', true);
-  const d = new DOMParser().parseFromString(html, 'text/html');
+  const id = (html.match(/qualification\/(\d+)\.json/) || [])[1]; if (!id) throw new Error('no qualification id');
+  const J = JSON.parse(await window.getC('https://ccea.org.uk/sites/default/files/qualification/' + id + '.json', true));
   const seen = new Set();
-  return [...d.querySelectorAll('a')].map(a => ({ t: a.textContent.replace(/\s+/g, ' ').trim(), h: a.getAttribute('href') || '' }))
-    .filter(x => /\.pdf/i.test(x.h) && !/irish medium|modified|large print|braille|\bMV\b/i.test(x.t) && /past paper|mark scheme|question paper|insert|resource/i.test(x.t))
-    .map(x => ({ ...x, url: new URL(x.h, 'https://ccea.org.uk').href })).filter(x => !seen.has(x.url) && seen.add(x.url));
+  return J.filter(x => x.type === 'Standard' && x.archive !== '1' && x.field_document_cloud)
+    .map(x => ({ t: `${x.field_title_paper_ms} ${x.tier || ''} ${x.series} ${x.year}`.replace(/\s+/g, ' '), ms: x.mark_scheme === '1', y: +x.year, url: new URL(x.field_document_cloud, 'https://ccea.org.uk').href }))
+    .filter(x => !seen.has(x.url) && seen.add(x.url));
 };
 window.recentJob = async (key, slug, base, appUrl) => {
   const S = window.ST['new ' + key] = { state: 'list', done: 0, total: 0, err: '', added: [] };
@@ -20,8 +21,8 @@ window.recentJob = async (key, slug, base, appUrl) => {
     const have = new Set(D.papers.filter(p => !p.ga && !p.mv).map(pkey));
     const topics = window.TOP[key]; if (!topics) throw new Error('no topics');
     const list = await window.recentList(base);
-    const ents = list.map(x => ({ name: x.t.replace(/Last updated.*$/i, '') + ' pdf', ft: x.t, url: x.url, get: async function () { return this._b || (this._b = new Uint8Array(await window.getC(this.url, false))); } }));
-    for (const e of ents) { e.m = window.meta(e); e.kind = /mark scheme/i.test(e.ft) ? 'MS' : /past paper|question paper/i.test(e.ft) ? 'QP' : ''; }
+    const ents = list.map(x => ({ name: x.t + ' pdf', ft: x.t, isMs: x.ms, url: x.url, get: async function () { return this._b || (this._b = new Uint8Array(await window.getC(this.url, false))); } }));
+    for (const e of ents) { e.m = window.meta(e); e.kind = e.isMs ? 'MS' : /insert|resource|source booklet|data leaflet|formula/i.test(e.ft) ? '' : 'QP'; }
     const want = ents.filter(e => e.kind === 'QP' && !have.has(mkey(e.m)));
     S.total = want.length; S.state = 'papers';
     const out = { papers: [], qs: [] }, files = [], seen = new Set();
