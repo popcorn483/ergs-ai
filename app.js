@@ -2641,10 +2641,19 @@ const PPR = (() => {
     const place = cv => { const sc = CW / cv.width; let sy = 0; while (sy < cv.height) { let room = PH - M - y; if (room < 60) { pdf.addPage(); y = M; room = PH - 2 * M; } const h = Math.min(cv.height - sy, Math.floor(room / sc)); const part = document.createElement('canvas'); part.width = cv.width; part.height = h; const g = part.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, part.width, h); g.drawImage(cv, 0, sy, cv.width, h, 0, 0, cv.width, h); pdf.addImage(part.toDataURL('image/jpeg', 0.82), 'JPEG', M, y, CW, h * sc); y += h * sc; sy += h; } y += 8; };
     const name = q => { const p = D.papers[q[0]]; return [p.y, p.s === 'Summer' ? '' : p.s, ppPaperName(p), (String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1]), q[3] ? '[' + q[3] + ' mark' + (q[3] === 1 ? ']' : 's]') : ''].filter(Boolean).join('  ·  '); };
     const rd = list.filter(q => D.papers[q[0]].f && q[7]);
-    text(o.title, 16, true, 2); text(rd.length + ' questions from CCEA past papers' + (o.ms ? ', with mark schemes at the end' : '') + '.', 10, false, 10);
-    let n = 0; const tot = rd.length * (o.ms ? 2 : 1);
-    for (const q of rd) { const F = files(D, slug, q[0]); text(name(q), 10, true, 2); try { for (const cv of await canvases(F.paper, q[7], q[8])) place(cv); } catch (e) { text('(This question could not be loaded.)', 9); } prog(++n, tot); }
-    if (o.ms) { pdf.addPage(); y = M; text('Mark schemes', 16, true, 8); for (const q of rd) { const F = files(D, slug, q[0]); if (q[9] && D.papers[q[0]].ms) { text(name(q), 10, true, 2); try { for (const cv of await canvases(F.ms, q[9], null, [.02, .98])) place(cv); } catch (e) { text('(Mark scheme could not be loaded.)', 9); } } prog(++n, tot); } }
+    const hasMs = q => o.ms && q[9] && D.papers[q[0]].ms, hasEr = q => o.er && q[10] && q[10][1] && q[10][1].length;
+    const extras = [o.ms && 'mark schemes', o.er && 'examiner comments'].filter(Boolean).join(' and ');
+    text(o.title, 16, true, 2); text(rd.length + ' questions from CCEA past papers' + (extras ? ', with ' + extras + (o.inline ? ' after each question' : ' at the end') : '') + '.', 10, false, 10);
+    let n = 0; const tot = rd.length * (1 + (o.ms ? 1 : 0) + (o.er ? 1 : 0));
+    const addQ = async q => { const F = files(D, slug, q[0]); text(name(q), 10, true, 2); try { for (const cv of await canvases(F.paper, q[7], q[8])) place(cv); } catch (e) { text('(This question could not be loaded.)', 9); } prog(++n, tot); };
+    const addMs = async (q, head) => { if (hasMs(q)) { const F = files(D, slug, q[0]); text(head ? name(q) : 'Mark scheme', head ? 10 : 9, true, 2); try { for (const cv of await canvases(F.ms, q[9], null, [.02, .98])) place(cv); } catch (e) { text('(Mark scheme could not be loaded.)', 9); } } prog(++n, tot); };
+    const addEr = async (q, head) => { if (hasEr(q)) { const F = files(D, slug, q[0]), r = (D.reps || [])[q[10][0]]; text((head ? name(q) + '  -  ' : '') + 'Chief Examiner\'s report' + (r ? ' (' + r[1] + ' ' + r[0] + ')' : ''), head ? 10 : 9, true, 2); try { for (const cv of await canvases(F.rep(q[10][0]), q[10][1], null, [.03, .97])) place(cv); } catch (e) { text('(Examiner comment could not be loaded.)', 9); } } prog(++n, tot); };
+    if (o.inline) { for (const q of rd) { await addQ(q); if (o.ms) await addMs(q); if (o.er) await addEr(q); y += 10; } }
+    else {
+      for (const q of rd) await addQ(q);
+      if (o.ms) { pdf.addPage(); y = M; text('Mark schemes', 16, true, 8); for (const q of rd) await addMs(q, true); }
+      if (o.er) { pdf.addPage(); y = M; text('Chief Examiner\'s comments', 16, true, 8); for (const q of rd) await addEr(q, true); }
+    }
     const pages = pdf.getNumberOfPages(); for (let i = 1; i <= pages; i++) { pdf.setPage(i); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.setTextColor(120); pdf.text('Source: CCEA past papers  ·  ' + i + ' / ' + pages, M, PH - 20); pdf.setTextColor(0); }
     pdf.save(plain(o.file).replace(/[\\/:*?"<>|]/g, '') + '.pdf');
     return rd.length;
@@ -2780,14 +2789,27 @@ async function renderPapers() {
         <div class="pp-acts">${btn(lk.qp, 'Question', q[2], 'qp')}${PP.ms && p.ms ? btn(lk.ms, 'Mark scheme', q[4], 'ms') : ''}${PP.er ? btn(er, 'Examiner report', 0, 'er') : ''}${ed}</div>${form}</li>`;
     }).join('')}</ol>`;
   PPR.wire(body, D, L.k);
-  const dl = $('#ppDl'); if (dl) dl.onclick = async () => {
+  const dl = $('#ppDl'); if (dl) dl.onclick = () => {
     const rdN = list.filter(q => D.papers[q[0]].f && q[7]).length; if (!rdN) { toast('None of these questions are in the reader yet, so there’s nothing to download.'); return; }
-    if (rdN > 80 && !confirm(`That’s ${rdN} questions – the file will be large and take a minute or two. Carry on?`)) return;
-    const tn = ti < 0 ? 'Mixed topics' : D.topics[ti][1], title = `${D.s} ${LL.label}: ${tn}`;
-    dl.disabled = true; const was = dl.textContent;
-    try { await PPR.exportPdf(D, L.k, list, { ms: PP.ms, title, file: 'CCEA ' + title }, (a, b) => { dl.textContent = `Making PDF… ${Math.round(a / b * 100)}%`; }); dl.textContent = '✓ Downloaded'; setTimeout(() => { dl.textContent = was; dl.disabled = false; }, 2500); }
-    catch (e) { dl.textContent = was; dl.disabled = false; toast('Couldn’t make the PDF. Check your connection and try again.'); }
-  };
+    const anyEr = list.some(q => q[10]), tn = ti < 0 ? 'Mixed topics' : D.topics[ti][1], title = `${D.s} ${LL.label}: ${tn}`;
+    const dlg = document.createElement('dialog'); dlg.className = 'pp-exp';
+    dlg.innerHTML = `<form method="dialog"><h3>Download ${rdN} question${rdN === 1 ? '' : 's'}</h3><p class="muted">${esc(title)}</p>
+      <fieldset><legend>Include</legend><label><input type="checkbox" checked disabled> Questions</label><label><input type="checkbox" name="ms"${PP.ms ? ' checked' : ''}> Mark schemes</label>${anyEr ? `<label><input type="checkbox" name="er"${PP.er ? ' checked' : ''}> Examiner’s comments</label>` : ''}</fieldset>
+      <fieldset class="pp-exp-where"><legend>Put answers</legend><label><input type="radio" name="where" value="end" checked> At the end (a pupil set)</label><label><input type="radio" name="where" value="inline"> After each question (a teacher copy)</label></fieldset>
+      ${rdN > 80 ? `<p class="muted">That’s a lot of questions – the file will be large and take a minute or two.</p>` : ''}
+      <div class="pp-exp-btns"><button value="cancel" class="pp-dl" type="submit">Cancel</button><button value="go" class="pp-dl pp-dl-go" type="submit">⬇ Download PDF</button></div></form>`;
+    document.body.append(dlg);
+    const f = dlg.querySelector('form'), sync = () => { const any = f.ms.checked || (f.er && f.er.checked); f.querySelectorAll('[name=where]').forEach(r => r.disabled = !any); };
+    f.ms.onchange = sync; if (f.er) f.er.onchange = sync; sync();
+    dlg.onclose = async () => {
+      const go = dlg.returnValue === 'go', o = { ms: f.ms.checked, er: !!(f.er && f.er.checked), inline: f.where.value === 'inline', title, file: 'CCEA ' + title };
+      dlg.remove(); if (!go) return;
+      dl.disabled = true; const was = dl.textContent;
+      try { await PPR.exportPdf(D, L.k, list, o, (a, b) => { dl.textContent = `Making PDF… ${Math.round(a / b * 100)}%`; }); dl.textContent = '✓ Downloaded'; setTimeout(() => { dl.textContent = was; dl.disabled = false; }, 2500); }
+      catch (e) { dl.textContent = was; dl.disabled = false; toast('Couldn’t make the PDF. Check your connection and try again.'); }
+    };
+    dlg.showModal();
+  };;
   body.querySelectorAll('[data-ppedit]').forEach(b => b.onclick = () => { PP.open = PP.open === b.dataset.ppedit ? null : b.dataset.ppedit; renderPapers(); });
   body.querySelectorAll('[data-ppclose]').forEach(b => b.onclick = () => { PP.open = null; renderPapers(); });
   body.querySelectorAll('[data-ppform]').forEach(f => f.onsubmit = e => {
