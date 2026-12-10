@@ -1595,3 +1595,46 @@ html.dark .tc-list button{background:#151e2b;border-color:#263246}html.dark .tc-
 .pt-body img{max-width:100%;border-radius:8px}
 .pt-why{margin:0 0 8px;color:#4a5568}
 html.dark .pt-list details{background:#151e2b;border-color:#263246}html.dark .pt-list b{color:#dce6f5}html.dark .pt-body{color:#cfd8e6}html.dark .pt-date{background:#2c1717;color:#f0b4bb}
+/* Past papers */
+.pp-head{max-width:1100px;margin:0 auto;padding:28px 20px 6px}
+.pp-head h1{font:600 clamp(26px,3vw,36px)/1.15 var(--serif);margin:4px 0 8px;color:var(--navy)}
+.pp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px}
+.pp-sel select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid #d6dbe6;background:#fff;min-width:220px}
+.pp-tog{display:inline-flex;gap:6px;align-items:center;font-size:14px;padding:8px 12px;border:1px solid #d6dbe6;border-radius:999px;background:#fff;cursor:pointer}
+.pp-body{max-width:1100px;margin:0 auto;padding:6px 20px 60px}
+.pp-sub h2{font:600 24px/1.2 var(--serif);margin:10px 0 4px;color:var(--navy)}
+.pp-sub p{margin:0 0 10px}
+.pp-tier{margin:6px 0 4px}
+.pp-unit{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#6b7488;margin:22px 0 8px}
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.pp-topic{text-align:left;display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:12px;border:1px solid #e2e6ee;background:#fff;cursor:pointer;font:inherit;color:var(--navy);transition:transform .15s,box-shadow .15s}
+.pp-topic:hover:not([disabled]){transform:translateY(-2px);box-shadow:0 10px 24px -16px rgba(11,24,48,.5)}
+.pp-topic b{font-size:16px}.pp-topic span{font-size:13px;color:#4a5468}.pp-topic i{font-style:normal;font-size:12px;color:#8a93a6}
+.pp-topic[disabled]{opacity:.45;cursor:default}
+.pp-note{font-size:13px;margin-top:26px}
+.pp-back{margin-top:6px}
+.pp-list{list-style:none;padding:0;margin:8px 0 0}
+.pp-year{font:600 20px var(--serif);color:var(--navy);margin:20px 0 6px;padding-bottom:4px;border-bottom:2px solid #e8dcc0}
+.pp-q{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #edf0f5}
+.pp-qh{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.pp-qh b{min-width:52px;font-size:16px;color:var(--navy)}.pp-qh span{color:#4a5468;font-size:14px}.pp-qh em{font-style:normal;font-size:13px;background:#f3ecdc;color:#6b5420;border-radius:999px;padding:2px 9px}
+.pp-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pp-btn{font-size:13px;padding:6px 11px;border-radius:8px;text-decoration:none;border:1px solid #cfd6e3;color:var(--navy);background:#fff;white-space:nowrap}
+.pp-btn small{opacity:.7}
+.pp-btn.qp{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pp-btn.ms{background:#eef6ef;border-color:#b9dcc0;color:#22603a}
+.pp-btn.er{background:#f6f0ff;border-color:#d8c8f2;color:#55358f}
+.pp-btn.off{background:#f4f5f8;color:#8a93a6;border-color:#e2e6ee;cursor:default}
+.pp-form{flex-basis:100%;display:grid;gap:8px;background:#f8f9fc;border:1px solid #e2e6ee;border-radius:12px;padding:14px}
+.pp-form label{display:grid;gap:4px;font-size:13px;color:#4a5468}
+.pp-form input{font:inherit;padding:8px 10px;border:1px solid #d6dbe6;border-radius:8px}
+@media (max-width:600px){.pp-q{align-items:flex-start}.pp-sel select{min-width:0;width:100%}.pp-sel{flex-basis:100%}}
+.h3-pp{display:flex;align-items:center;gap:14px;margin:16px 0 0;padding:14px 18px;border-radius:14px;background:#fff;border:1px solid #e2e6ee;text-decoration:none;color:var(--navy);box-shadow:0 12px 30px -24px rgba(11,24,48,.6);transition:transform .15s}
+.h3-pp:hover{transform:translateY(-2px)}
+.h3-pp>span:first-child{font-size:26px}
+.h3-pp span:nth-child(2){display:flex;flex-direction:column;flex:1}
+.h3-pp b{font-size:16px}.h3-pp i{font-style:normal;font-size:13px;color:#4a5468}
+.h3-pp em{font-style:normal;font-weight:600;font-size:14px;white-space:nowrap}
+.pp-bar .tp-seg button,.pp-tier button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid #d6dbe6;background:#fff;color:var(--navy);cursor:pointer}
+.pp-bar .tp-seg button.on,.pp-tier button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.pp-tier button{font-size:13px;padding:6px 12px}

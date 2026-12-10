@@ -307,7 +307,7 @@ async function startFirebase() {
   onSnapshot(doc(DB, 'newsletter', 'state'), async s => {
     let d = (s.exists() && s.data()) || {};
     // Until the editor copies the data across, keep using the old release settings (read-only) so nothing locked appears early
-    if (!s.exists() && C.oldFirebase) { try { const o = await getDoc(doc((OLDRO ||= getFirestore(initializeApp(C.oldFirebase, 'old-ro'))), 'newsletter', 'state')); if (o.exists()) d = o.data(); } catch (e) { console.warn('old state', e); } } RELEASES = d.releases || {}; SERIES = Array.isArray(d.series) ? d.series : null; ORDER = Array.isArray(d.order) ? d.order : null; MIGRATED = !!d.migratedFrom; TIPSTATE = { hidden: d.hiddenTips || {}, custom: d.customTips || {}, used: d.usedTips || {}, img: d.tipImgs || {} }; SHEETHIDE = d.hiddenSheets || {}; render(); if (location.hash === '#tips') renderTips(); if (location.hash === '#help') renderSheets(); }, e => console.warn('state', e));
+    if (!s.exists() && C.oldFirebase) { try { const o = await getDoc(doc((OLDRO ||= getFirestore(initializeApp(C.oldFirebase, 'old-ro'))), 'newsletter', 'state')); if (o.exists()) d = o.data(); } catch (e) { console.warn('old state', e); } } RELEASES = d.releases || {}; SERIES = Array.isArray(d.series) ? d.series : null; ORDER = Array.isArray(d.order) ? d.order : null; MIGRATED = !!d.migratedFrom; TIPSTATE = { hidden: d.hiddenTips || {}, custom: d.customTips || {}, used: d.usedTips || {}, img: d.tipImgs || {} }; SHEETHIDE = d.hiddenSheets || {}; PAPERLINKS = d.paperLinks || {}; render(); if (location.hash === '#tips') renderTips(); if (location.hash === '#help') renderSheets(); }, e => console.warn('state', e));
   onSnapshot(collection(DB, 'newsletterIssues'), async s => {
     const out = [];
     for (const d of s.docs) { try { const x = await decJSON(d.data().enc); out.push({ ...x, id: 'c' + d.id, docId: d.id }); } catch (e) {} }
@@ -471,19 +471,20 @@ function render() {
   if (!CONTENT) return;
   if (location.hash === '#binder' && Binder.active) { Binder.refresh(); return; }
   const h = location.hash.slice(1);
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === ((h === 'admin' || h === 'tips' || h === 'flow' || (canManage() && h === 'help')) ? 'admin' : h === 'binder' ? 'binder' : h === 'prompts' ? 'prompts' : (h === 'help' || h.startsWith('sheet-') || h.startsWith('issue-')) ? '' : 'library')));
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === ((h === 'admin' || h === 'tips' || h === 'flow' || (canManage() && h === 'help')) ? 'admin' : h === 'binder' ? 'binder' : h === 'prompts' ? 'prompts' : h === 'papers' ? 'papers' : (h === 'help' || h.startsWith('sheet-') || h.startsWith('issue-')) ? '' : 'library')));
   $('#adminLink').hidden = !canManage();
   document.body.classList.toggle('clean', !canManage());
   document.body.classList.toggle('is-admin', ADMIN);
   const vs = $('#viewSwitch'); vs.hidden = !ADMIN;
   vs.querySelectorAll('button[data-v]').forEach(b => b.classList.toggle('on', (b.dataset.v === 'staff') === STAFFVIEW));
   document.querySelectorAll('.admin-tabs').forEach(t => { t.hidden = !canManage(); t.innerHTML = ADMIN_TABS(h); });
-  $('#library').hidden = $('#reader').hidden = $('#admin').hidden = $('#binder').hidden = $('#prompts').hidden = $('#flow').hidden = $('#tips').hidden = $('#help').hidden = $('#sheetView').hidden = true;
+  $('#library').hidden = $('#reader').hidden = $('#admin').hidden = $('#binder').hidden = $('#prompts').hidden = $('#papers').hidden = $('#flow').hidden = $('#tips').hidden = $('#help').hidden = $('#sheetView').hidden = true;
   document.body.classList.toggle('sheet-on', h.startsWith('sheet-'));
   document.body.classList.toggle('binder-on', h === 'binder');
   if (h === 'admin') { $('#admin').hidden = false; renderAdmin(); }
   else if (h === 'binder') { $('#binder').hidden = false; Binder.open(); }
   else if (h === 'prompts') { $('#prompts').hidden = false; if (plFilt.keepCat) plFilt.keepCat = false; else { plFilt.cat = null; plFilt.q = ''; if ($('#plQ')) $('#plQ').value = ''; } renderPrompts(); scrollTo(0, 0); document.title = 'Prompt library · ERGS Digital Skills & AI'; }
+  else if (h === 'papers') { $('#papers').hidden = false; renderPapers(); document.title = 'Past papers · ERGS Digital Skills & AI'; }
   else if (h === 'flow') { if (!canManage()) { location.replace('#'); return; } $('#flow').hidden = false; renderFlow(); document.title = 'Workflow · ERGS Digital Skills & AI'; }
   else if (h === 'tips') { if (!canManage()) { location.replace('#help'); return; } $('#tips').hidden = false; renderTips(); document.title = 'Quick tips · ERGS Digital Skills & AI'; }
   else if (h === 'help') { $('#help').hidden = false; renderSheets(); document.title = 'Help sheets · ERGS Digital Skills & AI'; }
@@ -591,6 +592,7 @@ function renderHome3() {
       <div class="h3-actions"><a class="h3-link" href="#prompts">Browse all prompts →</a></div></article>
     ${ed ? edCard() : ''}
   </div>
+  <a class="h3-pp" href="#papers"><span aria-hidden="true">📚</span><span><b>Past papers by topic</b><i>Every CCEA GCSE and A Level question sorted by topic, with mark schemes</i></span><em>Open →</em></a>
   ${ed ? `<div class="h3-more"><button class="btn" id="h3Grid">${document.body.classList.contains('show-grid') ? 'Hide all issues' : 'Show all issues'}</button></div>` : ''}`;
   $('#h3Grid')?.addEventListener('click', () => { document.body.classList.toggle('show-grid'); renderHome3(); });
   $('#h3Release')?.addEventListener('click', e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to release'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Release now'; } }, 4000); return; } setRelease(b.dataset.id, { s: 'live' }, 'Released – staff can see it now'); });
@@ -2542,4 +2544,77 @@ function openPastTips() {
         <div class="pt-body">${tipBody(t)}<button class="tried-btn${tr ? ' on' : ''}" data-tried="${esc(t.id)}">${tr ? '✓ Tried it' : 'I tried this'}</button></div></details></li>`; }).join('') || '<li class="muted">No tips match.</li>'; };
   $('#ptQ').addEventListener('input', draw); draw();
   $('#ptList').addEventListener('click', e => { const b = e.target.closest('[data-tried]'); if (!b) return; setTried(b.dataset.tried, !triedMap()[b.dataset.tried]); setTimeout(draw, 50); });
+}
+
+/* ---------- Past papers by topic ---------- */
+let PAPERLINKS = {};
+const PP = { idx: null, data: {}, lvl: null, slug: null, topic: null, tier: '', ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') === '1', open: null };
+const ppUnit = u => /^AS\d/.test(u) ? 'AS ' + u.slice(2) : /^A2\d/.test(u) ? 'A2 ' + u.slice(2) : u ? 'Unit ' + u : '';
+const ppKey = p => [p.y, p.s, p.t, p.u, p.b, p.o].join('|');
+const ppPaperName = p => [ppUnit(p.u), p.b ? 'Booklet ' + p.b : '', p.o ? (/^P\d$/.test(p.o) ? 'Paper ' + p.o.slice(1) : 'Option ' + p.o) : '', p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : ''].filter(Boolean).join(' · ');
+const ppPdf = (url, page) => url ? url + (page && /\.pdf(\?|$)/i.test(url.split('#')[0]) ? '#page=' + page : '') : '';
+async function ppLoad(path) { const r = await fetch('papers/' + path + '?v=' + (window.SWV || '')); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function renderPapers() {
+  const bar = $('#ppBar'), body = $('#ppBody');
+  if (!PP.idx) { body.innerHTML = '<p class="muted">Loading the index…</p>'; try { PP.idx = await ppLoad('index.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the past paper index. Check your connection and try again.</p>'; return; } }
+  const mine = mySubjects() || [], lv = myLevels();
+  const quals = PP.idx.quals;
+  const subjMatch = (q, s) => q.s === s || (q.alias || []).includes(s);
+  if (!PP.lvl) { const pref = quals.find(q => mine.some(s => subjMatch(q, s) && (!(lv[s] || []).length || lv[s].includes(q.l)))); PP.lvl = pref ? pref.l : 'GCSE'; if (pref && !PP.slug) PP.slug = pref.k; }
+  const atLvl = quals.filter(q => q.l === PP.lvl).sort((a, b) => (mine.some(s => subjMatch(b, s)) - mine.some(s => subjMatch(a, s))) || a.s.localeCompare(b.s));
+  if (!atLvl.find(q => q.k === PP.slug)) { PP.slug = atLvl[0]?.k || null; PP.topic = null; }
+  const mineN = atLvl.filter(q => mine.some(s => subjMatch(q, s))).length;
+  bar.innerHTML = `<div class="tp-seg" role="group" aria-label="Level">${['GCSE', 'A Level'].map(l => `<button class="${PP.lvl === l ? 'on' : ''}" data-pplvl="${l}">${l}</button>`).join('')}</div>
+    <label class="pp-sel"><span class="sr-only">Subject</span><select id="ppSubj">${atLvl.map((q, i) => `${i === mineN && mineN ? '<option disabled>──────────</option>' : ''}<option value="${esc(q.k)}"${q.k === PP.slug ? ' selected' : ''}>${esc(q.s)}</option>`).join('')}</select></label>
+    <label class="pp-tog"><input type="checkbox" id="ppMs"${PP.ms ? ' checked' : ''}> Mark schemes</label>
+    <label class="pp-tog"><input type="checkbox" id="ppEr"${PP.er ? ' checked' : ''}> Examiner reports</label>`;
+  bar.querySelectorAll('[data-pplvl]').forEach(b => b.onclick = () => { PP.lvl = b.dataset.pplvl; PP.slug = null; PP.topic = null; renderPapers(); });
+  $('#ppSubj').onchange = e => { PP.slug = e.target.value; PP.topic = null; PP.tier = ''; renderPapers(); };
+  $('#ppMs').onchange = e => { PP.ms = e.target.checked; localStorage.setItem('ergsNL.ppms', PP.ms ? '1' : '0'); renderPapers(); };
+  $('#ppEr').onchange = e => { PP.er = e.target.checked; localStorage.setItem('ergsNL.pper', PP.er ? '1' : '0'); renderPapers(); };
+  if (!PP.slug) { body.innerHTML = '<p class="muted">No subjects at this level yet – more are being added.</p>'; return; }
+  let D = PP.data[PP.slug];
+  if (!D) { body.innerHTML = '<p class="muted">Loading…</p>'; try { D = PP.data[PP.slug] = await ppLoad(PP.slug + '.json'); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load this subject. Try again in a moment.</p>'; return; } if (location.hash !== '#papers') return; }
+  const L = PAPERLINKS[PP.slug] || {};
+  const tiers = [...new Set(D.papers.map(p => p.t).filter(Boolean))];
+  const qs = D.qs.filter(q => !PP.tier || D.papers[q[0]].t === PP.tier || !D.papers[q[0]].t);
+  const zipLink = `<a class="linkbtn" href="https://apps.ccea.org.uk/pastpapers/${esc(D.zip)}" target="_blank" rel="noopener">⬇ All ${esc(D.l)} ${esc(D.s)} papers from CCEA (.zip)</a>`;
+  const tierSeg = tiers.length > 1 ? `<div class="tp-seg pp-tier" role="group" aria-label="Tier">${[['', 'Both tiers'], ['F', 'Foundation'], ['H', 'Higher']].map(([v, l]) => `<button class="${PP.tier === v ? 'on' : ''}" data-pptier="${v}">${l}</button>`).join('')}</div>` : '';
+  if (PP.topic === null) {
+    const units = [...new Set(D.topics.map(t => t[0]))];
+    const stat = i => { const m = qs.filter(q => q[5] === i || q[6] === i); return { n: m.length, mk: m.reduce((a, q) => a + q[3], 0), ys: m.map(q => D.papers[q[0]].y) }; };
+    const other = qs.filter(q => q[5] < 0).length;
+    const yrs = D.papers.map(p => p.y).filter(Boolean);
+    body.innerHTML = `<div class="pp-sub"><h2>${esc(D.l)} ${esc(D.s)}</h2><p class="muted">${qs.length} questions from ${D.papers.length} papers, ${Math.min(...yrs)}–${Math.max(...yrs)}. ${zipLink}</p>${tierSeg}</div>
+      ${units.map(u => `<h3 class="pp-unit">${esc(D.unitNames?.[u] || ppUnit(u) || 'Topics')}</h3><div class="pp-grid">${D.topics.map((t, i) => [t, i]).filter(([t]) => t[0] === u).map(([t, i]) => { const s = stat(i); return `<button class="pp-topic" data-pptopic="${i}"${s.n ? '' : ' disabled'}><b>${esc(t[1])}</b><span>${s.n} question${s.n === 1 ? '' : 's'} · ${s.mk} marks</span>${s.n ? `<i>${Math.min(...s.ys)}–${Math.max(...s.ys)}</i>` : ''}</button>`; }).join('')}</div>`).join('')}
+      ${other ? `<h3 class="pp-unit">Other</h3><div class="pp-grid"><button class="pp-topic" data-pptopic="-1"><b>Mixed or other topics</b><span>${other} questions</span></button></div>` : ''}
+      <p class="pp-note muted">Topics are matched automatically from each question’s wording, so the odd question may sit under a neighbouring topic. Questions spanning two topics appear under both. Papers © CCEA – this page indexes them and links to CCEA’s own files.</p>`;
+  } else {
+    const ti = PP.topic;
+    const list = qs.filter(q => ti < 0 ? q[5] < 0 : q[5] === ti || q[6] === ti).sort((a, b) => { const A = D.papers[a[0]], B = D.papers[b[0]]; return (B.y - A.y) || String(A.u).localeCompare(String(B.u)) || String(A.t).localeCompare(String(B.t)) || (parseInt(String(a[1]).replace(/\D/g, '')) - parseInt(String(b[1]).replace(/\D/g, ''))); });
+    const tot = list.reduce((a, q) => a + q[3], 0);
+    let lastY = null;
+    body.innerHTML = `<div class="pp-sub"><button class="linkbtn pp-back" data-ppback>← All ${esc(D.s)} topics</button><h2>${esc(ti < 0 ? 'Mixed or other topics' : D.topics[ti][1])}</h2><p class="muted">${list.length} questions · ${tot} marks in total. ${zipLink}</p>${tierSeg}</div>
+      <ol class="pp-list">${list.map(q => {
+        const p = D.papers[q[0]], k = ppKey(p), lk = L[k] || {}, er = L['er|' + p.y + '|' + p.s] || '';
+        const qn = String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1];
+        const head = p.y !== lastY ? `<li class="pp-year">${p.y}</li>` : ''; lastY = p.y;
+        const btn = (url, label, page, cls) => url ? `<a class="pp-btn ${cls}" href="${esc(ppPdf(url, page))}" target="_blank" rel="noopener">${label}${page ? ` <small>p.${page}</small>` : ''}</a>` : `<span class="pp-btn ${cls} off" title="${canManage() ? 'Add the link with ✎ Links' : 'Use the CCEA zip above'}">${label}${page ? ` <small>p.${page}</small>` : ''}</span>`;
+        const ed = canManage() ? `<button class="linkbtn pp-edit" data-ppedit="${esc(k)}">✎ Links</button>` : '';
+        const form = PP.open === k ? `<form class="pp-form" data-ppform="${esc(k)}"><label>Question paper PDF link<input name="qp" type="url" value="${esc(lk.qp || '')}" placeholder="https://…/paper.pdf"></label><label>Mark scheme PDF link<input name="ms" type="url" value="${esc(lk.ms || '')}" placeholder="https://…/mark-scheme.pdf"></label><label>Chief examiner report for ${esc(p.s)} ${p.y} (whole subject)<input name="er" type="url" value="${esc(er)}" placeholder="https://…/report.pdf"></label><div><button class="btn primary" type="submit">Save links</button> <button class="linkbtn" type="button" data-ppclose>Cancel</button></div><p class="muted">Links ending in .pdf open at the right page. Everyone sees these.</p></form>` : '';
+        return `${head}<li class="pp-q"><div class="pp-qh"><b>${qn}</b><span>${esc(p.s === 'Summer' ? '' : p.s + ' · ')}${esc(ppPaperName(p))}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
+          <div class="pp-acts">${btn(lk.qp, 'Paper', q[2], 'qp')}${PP.ms && p.ms ? btn(lk.ms, 'Mark scheme', q[4], 'ms') : ''}${PP.er ? btn(er, 'Examiner report', 0, 'er') : ''}${ed}</div>${form}</li>`;
+      }).join('')}</ol>`;
+    body.querySelector('[data-ppback]').onclick = () => { PP.topic = null; PP.open = null; renderPapers(); scrollTo(0, 0); };
+    body.querySelectorAll('[data-ppedit]').forEach(b => b.onclick = () => { PP.open = PP.open === b.dataset.ppedit ? null : b.dataset.ppedit; renderPapers(); });
+    body.querySelectorAll('[data-ppclose]').forEach(b => b.onclick = () => { PP.open = null; renderPapers(); });
+    body.querySelectorAll('[data-ppform]').forEach(f => f.onsubmit = e => {
+      e.preventDefault(); const k = f.dataset.ppform, p = D.papers.find(x => ppKey(x) === k), v = n => f.elements[n].value.trim();
+      PAPERLINKS[PP.slug] = { ...(PAPERLINKS[PP.slug] || {}), [k]: { qp: v('qp'), ms: v('ms') }, ['er|' + p.y + '|' + p.s]: v('er') };
+      saveTipState({ paperLinks: { [PP.slug]: { [k]: { qp: v('qp'), ms: v('ms') }, ['er|' + p.y + '|' + p.s]: v('er') } } }, 'Links saved for everyone');
+      PP.open = null; renderPapers();
+    });
+  }
+  body.querySelectorAll('[data-pptopic]').forEach(b => b.onclick = () => { PP.topic = +b.dataset.pptopic; renderPapers(); scrollTo(0, 0); });
+  body.querySelectorAll('[data-pptier]').forEach(b => b.onclick = () => { PP.tier = b.dataset.pptier; renderPapers(); });
 }

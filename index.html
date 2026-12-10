@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="preload" href="fonts/lemonmilk-bold.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=141">
-<link rel="stylesheet" href="dark.css?v=141">
+<link rel="stylesheet" href="style.css?v=144">
+<link rel="stylesheet" href="dark.css?v=144">
 <script>/* classroom boards (e.g. Clevertouch) have weak graphics: use a lighter, flat version of the animations */try{var lt=localStorage.getItem('ergsNL.lite'),ua=navigator.userAgent,board=/CTOUCH|Clevertouch|Promethean|ActivPanel|SMART ?Board|Newline|ViewBoard|BenQ ?Board/i.test(ua)||(/Android/.test(ua)&&!/Mobile/.test(ua)&&Math.max(screen.width,screen.height)>=1600);if(lt==='1'||(lt!=='0'&&board))document.documentElement.classList.add('lite')}catch(e){}</script>
 <script>try{if(localStorage.getItem('ergsNL.theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -78,6 +78,7 @@
         <a href="#" data-nav="library">Library</a>
         <a href="#binder" data-nav="binder">Binder</a>
         <a href="#prompts" data-nav="prompts">Prompts</a>
+        <a href="#papers" data-nav="papers">Past papers</a>
         <a href="#admin" data-nav="admin" id="adminLink" hidden>Admin</a>
         <button class="linkbtn" id="installBtn" hidden>Install app</button>
         <button class="iconbtn" id="settingsBtn" aria-label="Settings and sharing" title="Settings and sharing"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -185,6 +186,16 @@
     <p class="bk-hint">Swipe, tap the page edges or use the arrow keys to turn pages.</p>
   </main>
 
+  <main id="papers" class="view" hidden>
+    <section class="pp-head">
+      <span class="eyebrow">Past papers by topic</span>
+      <h1 id="ppTitle">CCEA past paper questions, sorted by topic</h1>
+      <p class="muted" id="ppIntro">Pick a subject, then a topic, to see every CCEA past paper question on it: the year, paper, question number, marks and the page to turn to. Tick Mark schemes or Examiner reports to show those too.</p>
+      <div class="pp-bar" id="ppBar"></div>
+    </section>
+    <section id="ppBody" class="pp-body"></section>
+  </main>
+
   <main id="help" class="view" hidden>
     <div class="admin-tabs" hidden></div>
     <div class="tips-head">
@@ -254,16 +265,16 @@
 <div id="viewSwitch" class="viewswitch" role="group" aria-label="Switch view" hidden><button data-v="staff">Staff view</button><button data-v="editor">Editor view</button><button type="button" class="vs-saver" data-saver title="Start the screensaver" aria-label="Start the screensaver"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg></button></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=141"></script>
-<script src="crest.js?v=141"></script>
-<script src="share.js?v=141"></script>
-<script src="tips.js?v=141"></script>
-<script src="skills.js?v=141"></script>
-<script src="skills-art.js?v=141"></script>
-<script src="tips-art.js?v=141"></script>
-<script src="skillart-draw.js?v=141"></script>
-<script src="tipshots.js?v=141"></script>
-<script src="sheets.js?v=141"></script>
-<script type="module" src="app.js?v=141"></script>
+<script src="config.js?v=144"></script>
+<script src="crest.js?v=144"></script>
+<script src="share.js?v=144"></script>
+<script src="tips.js?v=144"></script>
+<script src="skills.js?v=144"></script>
+<script src="skills-art.js?v=144"></script>
+<script src="tips-art.js?v=144"></script>
+<script src="skillart-draw.js?v=144"></script>
+<script src="tipshots.js?v=144"></script>
+<script src="sheets.js?v=144"></script>
+<script type="module" src="app.js?v=144"></script>
 </body>
 </html>
