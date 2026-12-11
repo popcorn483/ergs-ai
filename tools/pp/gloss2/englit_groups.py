@@ -1,0 +1,52 @@
+# sub-groups for each ERGS set text (terms not listed fall into 'General terminology')
+G = {
+'AS 1 Poetry: Frost and Heaney': {
+ 'Form and metre': ['Blank verse', 'Iambic pentameter', 'Sonnet', 'Terza rima', 'Free verse', 'Metre', 'Stanza', 'Rhyme scheme', 'Cadence', 'Dramatic monologue', 'Elegy', 'Pastoral'],
+ 'Structure': ['Enjambment', 'End-stopped line', 'Caesura', 'Epiphany', 'Epigram'],
+ 'Language and imagery': ['Diction', 'Image', 'Imagery', 'Metaphor', 'Simile', 'Personification', 'Hyperbole', 'Oxymoron', 'Paradox', 'Neologism', 'Synaesthesia', 'Motif', 'Kenning', 'Colloquial language'],
+ 'Sound': ['Alliteration', 'Assonance', 'Consonance', 'Onomatopoeia'],
+ 'Voice and tone': ['Tone', 'Irony', 'Bathos', 'Satire', 'Persona'],
+ 'Frost: context': ['Sound of sense', 'New England'],
+ 'Heaney: context': ['The Troubles', 'Mossbawn'],
+},
+'AS 1 Drama: A Streetcar Named Desire': {
+ 'Dramatic genre and style': ['Tragedy', 'Tragic heroine', 'Catharsis', 'Expressionism', 'Plastic theatre', 'Social realism', 'Southern Gothic', 'Dramatic convention'],
+ 'Structure and plot': ['Structure', 'Climax', 'Foreshadowing', 'Dramatic irony'],
+ 'Character': ['Protagonist', 'Antagonist', 'Characterisation', 'Dialogue', 'Southern belle'],
+ 'Staging': ['Stage directions', 'Stage/Set design', 'Lighting', 'Sound effects', 'Costume', 'Props'],
+ 'Symbols and motifs': ['Varsouviana', 'Blue piano', 'Paper lantern', 'Belle Reve', 'Elysian Fields', 'Symbol/symbolism', 'Motif'],
+ 'Language': ['Imagery', 'Metaphor', 'Juxtaposition', 'Theme'],
+ 'Context: the American South': ['Old South', 'Napoleonic code'],
+},
+'AS 2 Prose: Frankenstein': {
+ 'Narrative structure': ['Framing narrative', 'Embedded narrative', 'Epistolary narrative', 'First-person narrative', 'Narrative perspective', 'Flashback', 'Linear narrative', 'Unreliable narrator'],
+ 'Symbols, settings and allusions': ['Symbolism: light and fire', 'Sublime', 'Pathetic fallacy', 'Allusion', 'Paradise Lost', 'Prometheus', 'Doppelganger'],
+ 'Genre': ['Gothic', 'Science fiction'],
+ 'Context: Romanticism and the Enlightenment': ['Romantic movement', 'Enlightenment', 'Tabula rasa', 'Noble savage', 'Hubris'],
+ 'Context: science': ['Galvanism', 'Natural philosophy', 'Alchemy', 'Vivisection', 'Body-snatching', 'Physiognomy'],
+},
+'A2 1 Shakespeare: Othello': {
+ 'Tragedy': ['Tragedy', 'Tragic hero', 'Hamartia', 'Hubris', 'Catharsis', 'Anagnorisis', 'Peripeteia', 'Pathos', 'Domestic tragedy'],
+ 'Structure and plot': ['Structure', 'Climax', 'Denouement', 'Double time', 'Dramatic irony'],
+ 'Character': ['Protagonist', 'Antagonist', 'Machiavel', 'Characterisation'],
+ 'Speech and verse': ['Blank verse', 'Meter (or metre)', 'Soliloquy', 'Aside', 'Dialogue'],
+ 'Language and imagery': ['Imagery', 'Figurative language', 'Metaphor', 'Metonymy', 'Synecdoche', 'Juxtaposition', 'Motif', 'Theme'],
+ 'Staging': ['Stage directions', 'Dramatic convention', 'Lighting', 'Sound effects', 'Costume', 'Props'],
+ 'Context': ['Moor', 'Cuckold'],
+},
+'A2 2 Poetry: Donne': {
+ 'Metaphysical style': ['Metaphysical poetry', 'Metaphysical conceit', 'Conceit', 'Wit', 'Paradox', 'Dramatic opening', 'Hyperbole', 'Pun'],
+ 'Form': ['Holy Sonnets', 'Songs and Sonnets', 'Petrarchan sonnet', 'Volta', 'Aubade', 'Valediction', 'Monologue', 'Metre'],
+ 'Structure': ['Enjambment', 'Caesura', 'Chronological sequence', 'Digression'],
+ 'Voice and address': ['Speaker', 'Persona', 'First-person perspective', 'Implied listener', 'Apostrophe', 'Rhetoric', 'Rhetorical question', 'Tone'],
+ 'Language and imagery': ['Imagery', 'Metaphor', 'Simile', 'Personification', 'Symbol/symbolism', 'Euphemism', 'Idiom/Idiomatic', 'Juxtaposition', 'Motif', 'Theme', 'Alliteration', 'Anaphora'],
+ 'Context': ['Recusant'],
+},
+'A2 2 Unseen poetry': {
+ 'Form': ['Form', 'Lyric', 'Ode', 'Ballad', 'Quatrain', 'Tercet', 'Couplet'],
+ 'Structure': ['Structure', 'Enjambment', 'Caesura', 'Refrain'],
+ 'Rhyme, rhythm and sound': ['Rhythm', 'Half-rhyme', 'Internal rhyme', 'Assonance', 'Sibilance', 'Plosive', 'Onomatopoeia'],
+ 'Language and imagery': ['Language', 'Imagery', 'Semantic field', 'Oxymoron', 'Register'],
+ 'Voice, tone and mood': ['Voice', 'Persona', 'Tone', 'Mood', 'Irony'],
+},
+}

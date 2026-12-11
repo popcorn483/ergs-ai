@@ -14,6 +14,8 @@ for f in sorted(glob.glob('/home/claude/g2/out/*.json')):
     for o in O['out']:
         e = {'t': o['t'], 'd': o['d'], 'tp': o['tp'], 'r': o['r']}
         if o.get('sp'): e['sp'] = o['sp']
+        if o.get('g'): e['g'] = o['g']; e['go'] = o.get('go', 0)
+        if o.get('st'): e['st'] = o['st']
         c = o.get('c')
         if c:
             if c['s'] in ('ms', 'q'): e['c'] = {'s': c['s'], 'p': c['p'], 'b': c['b'], 'r': c['r']}
@@ -21,6 +23,7 @@ for f in sorted(glob.glob('/home/claude/g2/out/*.json')):
             elif c['s'] == 'ff':
                 pl = PM[f"{c['fk']}|{c['fi']}"]
                 e['c'] = {'s': 'ff', 'u': f"{H5}papers/ff/{c['fk']}/{c['fi']}.bin", 'ft': c['ft'], 'b': [[pl.index(b[0]) + 1, round(max(0, b[1] - .006), 4), round(min(1, b[2] + .007), 4)] for b in c['b']]}
+                if c.get('x'): e['c']['x'] = 1
         terms.append(e)
     sk = SPECK.get(slug)
     G = {'s': J['s'], 'l': J['l'], 'terms': terms}

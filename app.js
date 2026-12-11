@@ -2715,17 +2715,20 @@ async function ppGloss(body, D, L, inSel) {
   const tname = t => t >= 0 && D.topics[t] ? D.topics[t][1] : (D.glossOther || 'Other key terms');
   const qn = q => { const p = D.papers[q[0]]; return [p.y, p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.t === 'F' ? 'F' : p.t === 'H' ? 'H' : '', 'Q' + q[1]].filter(Boolean).join(' '); };
   const srcUrl = c => c.s === 'ms' ? PPR.files(D, L.k, c.p).ms : c.s === 'q' ? PPR.files(D, L.k, c.p).paper : c.u;
-  const srcName = c => GSRC[c.s] + (c.s === 'ms' || c.s === 'q' ? ' · ' + qn([c.p, D.qs[c.r] ? D.qs[c.r][1] : '']).replace(/ Q$/, '') : c.ft ? ' · ' + c.ft : '');
+  const srcName = c => (c.s === 'ff' && /eGuide/i.test(c.ft || '') ? 'CCEA eGuide' : GSRC[c.s]) + (c.s === 'ms' || c.s === 'q' ? ' · ' + qn([c.p, D.qs[c.r] ? D.qs[c.r][1] : '']).replace(/ Q$/, '') : c.ft ? ' · ' + c.ft.replace(/^.*eGuide\s*/i, '') : '') + (c.x ? ' · the term in use (CCEA does not define it)' : '');
   const cdocs = (D.cdocs || []).filter(c => !/\((Biology|Chemistry|Physics)\)/.test(c.t) || c.t.includes('(' + PP.sci + ')'));
   const counts = all.reduce((a, g) => (a[g.c ? g.c.s : 'own']++, a), { ms: 0, gl: 0, ff: 0, q: 0, own: 0 });
   const draw = (f, only) => {
     const list = all.filter(g => (!f || (g.t + ' ' + g.d).toLowerCase().includes(f)) && (!only || (only === 'own' ? !g.c : only === 'ccea' ? !!g.c : g.c && g.c.s === only)));
     const groups = [...new Set(list.map(g => g.tp ?? -1))].sort((a, b) => (a < 0) - (b < 0) || a - b);
-    $('#ppgL').innerHTML = list.length ? groups.map(t => `<h3 class="ppg-h">${esc(tname(t))}</h3><dl class="ppg">${list.filter(g => (g.tp ?? -1) === t).sort((a, b) => a.t.localeCompare(b.t)).map(g => `<div class="ppg-i"><dt>${esc(g.t)}${g.sp && D.glossSpec ? ` <button type="button" class="ppg-sp" data-ppgsp="${g.sp[0]}" title="Open the CCEA specification at this page">Spec p.${g.sp[0]}</button>` : ''}</dt><dd>`
+    const item = g => `<div class="ppg-i"><dt>${esc(g.t)}${g.sp && D.glossSpec ? ` <button type="button" class="ppg-sp" data-ppgsp="${g.sp[0]}" title="Open the CCEA specification at this page">Spec p.${g.sp[0]}</button>` : ''}</dt><dd>`
       + (g.c ? `<div class="ppg-src ppg-${g.c.s}"><span class="ppg-tag">${esc(srcName(g.c))}</span><div class="ppg-cut" data-ppgc2="${g.i}"></div></div><p class="ppg-ours"><span>In short (our wording):</span> ${esc(g.d)}</p>`
         : `<p class="ppg-own">${esc(g.d)}</p><span class="ppg-tag ppg-tag-own">Not from a CCEA mark scheme · our wording</span>`)
       + (g.rows.length ? `<span class="ppg-q">Asked in ${g.rows.slice(0, 6).map(q => `<button type="button" class="ppg-b" data-ppgq="${D.qs.indexOf(q)}">${esc(qn(q))}</button>`).join('')}${g.rows.length > 6 ? ` <small>+${g.rows.length - 6} more</small>` : ''}</span>` : '')
-      + `</dd></div>`).join('')}</dl>`).join('') : '<p class="muted">No key terms match.</p>';
+      + `</dd></div>`;
+    const block = t => { const its = list.filter(g => (g.tp ?? -1) === t), subs = [...new Set(its.map(g => g.g || ''))].sort((a, b) => (its.find(g => (g.g || '') === a).go ?? 0) - (its.find(g => (g.g || '') === b).go ?? 0));
+      return `<h3 class="ppg-h">${esc(tname(t))}</h3>` + subs.map(sg => (sg ? `<h4 class="ppg-sh">${esc(sg)}</h4>` : '') + `<dl class="ppg">${its.filter(g => (g.g || '') === sg).sort((a, b) => a.t.localeCompare(b.t)).map(item).join('')}</dl>`).join(''); };
+    $('#ppgL').innerHTML = list.length ? groups.map(block).join('') : '<p class="muted">No key terms match.</p>';
     $('#ppgL').querySelectorAll('[data-ppgc2]').forEach(el => { const g = D.gloss[+el.dataset.ppgc2]; PPR.lazyCrop(el, srcUrl(g.c), g.c.b, g.c.s === 'gl' || g.c.s === 'ff'); });
     $('#ppgL').querySelectorAll('[data-ppgq]').forEach(b => b.onclick = () => { const q = D.qs[+b.dataset.ppgq]; if (D.papers[q[0]].f && q[7]) PPR.viewer(D, L.k, q, D.papers[q[0]].ms && q[9] ? 'ms' : 'paper'); else toast('That paper isn’t in the reader yet.'); });
     $('#ppgL').querySelectorAll('[data-ppgsp]').forEach(b => b.onclick = () => PPR.openFile(D.glossSpec, window.open('', '_blank'), +b.dataset.ppgsp));
@@ -2746,12 +2749,13 @@ async function ppGloss(body, D, L, inSel) {
       const plain = t => String(t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E]/g, '');
       const line = (t, sz, b, ind, col) => { pdf.setFont('helvetica', b ? 'bold' : 'normal'); pdf.setFontSize(sz); pdf.setTextColor(col || 0); pdf.splitTextToSize(plain(t), W - (ind || 0)).forEach(l => { if (y + sz > H - M) { pdf.addPage(); y = M; } pdf.text(l, M + (ind || 0), y + sz); y += sz * 1.35; }); pdf.setTextColor(0); };
       const place = cv => { const sc = Math.min(1, W / cv.width), h = cv.height * sc; if (y + h > H - M) { pdf.addPage(); y = M; } pdf.addImage(cv.toDataURL('image/jpeg', .85), 'JPEG', M, y, cv.width * sc, h); y += h + 4; };
-      const list = [...all].sort((a, b) => ((a.tp ?? -1) < 0) - ((b.tp ?? -1) < 0) || (a.tp ?? -1) - (b.tp ?? -1) || a.t.localeCompare(b.t));
+      const list = [...all].sort((a, b) => ((a.tp ?? -1) < 0) - ((b.tp ?? -1) < 0) || (a.tp ?? -1) - (b.tp ?? -1) || (a.go ?? 0) - (b.go ?? 0) || a.t.localeCompare(b.t));
       line(`${combined ? 'Science' : D.s} ${L.label}: key terms`, 16, true); line('CCEA wording is reproduced as cut-outs from CCEA documents; definitions marked "our wording" are not from a CCEA mark scheme.', 9, false, 0, 110); y += 6;
-      let last = null, n = 0;
+      let last = null, lastG = null, n = 0;
       for (const g of list) {
         btn.textContent = `Building… ${++n}/${list.length}`;
-        if ((g.tp ?? -1) !== last) { last = g.tp ?? -1; y += 6; line(tname(last), 12, true); y += 2; }
+        if ((g.tp ?? -1) !== last) { last = g.tp ?? -1; lastG = null; y += 6; line(tname(last), 12, true); y += 2; }
+        if ((g.g || '') !== lastG) { lastG = g.g || ''; if (lastG) line(lastG, 10.5, true, 0, 70); }
         line(g.t, 10, true);
         if (g.c) { line(srcName(g.c), 8, false, 10, 110); try { const cvs = await PPR.canvases(srcUrl(g.c), g.c.b, null, g.c.s === 'gl' || g.c.s === 'ff' ? [.02, .98] : undefined); cvs.forEach(cv => { const s2 = document.createElement('canvas'), k = Math.min(1, 900 / cv.width); s2.width = cv.width * k; s2.height = cv.height * k; s2.getContext('2d').drawImage(cv, 0, 0, s2.width, s2.height); place(s2); }); } catch (e) { line('(CCEA wording could not be loaded.)', 8, false, 10); } }
         else { line(g.d, 10, false, 10); line('Not from a CCEA mark scheme (our wording)', 7, false, 10, 120); }

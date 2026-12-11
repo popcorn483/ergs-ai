@@ -1725,3 +1725,4 @@ body.ppv-on{overflow:hidden}
 .ppg-tag-own{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#fdf0e6;color:#8a4b14;border:1px solid #f1d3b9}
 .ppg-sp{font:inherit;font-size:11px;margin-left:6px;padding:1px 7px;border:1px solid #d6dbe6;border-radius:999px;background:#fff;color:var(--navy);cursor:pointer;vertical-align:middle}
 #ppgO{font:inherit;padding:8px 10px;border:1px solid #d6dbe6;border-radius:10px;background:#fff}
+.ppg-sh{margin:14px 0 6px;font-size:13px;font-weight:700;color:#4a5363;text-transform:none;letter-spacing:.01em;border-left:3px solid var(--navy);padding-left:8px}
