@@ -85,10 +85,12 @@ def text(path, bands, tr, term, kind):
                 Ls.append(after[k]); k += 1
         out += [x[2] for x in Ls]
     s = '\n'.join(out)
+    import unicodedata; s = unicodedata.normalize('NFKC', s)
     s = JUNK.sub(' ', s); s = LIG.sub(lambda m: m.group(1) + m.group(2), s)
     s = re.sub(r'[ \t]+', ' ', s); s = re.sub(r' *\n *', '\n', s)
     s = re.sub(r'^\s*(\(?[a-h]\)|\(?[ivx]+\)|\d{1,2}(?=\s))(\s*(\([a-h]\)|\([ivx]+\)))*\s*', '', s)   # part labels
     s = re.sub(r'(?m)^[\s·•\d]*$\n?', '', s)
+    s = re.sub(r'(?m)^\s*(Total|NB\b.*|Max(imum)?\s*\d*|\d+(\s*\.)?)\s*$', '', s); s = re.sub(r'\n{2,}', '\n', s)
     s = re.sub(r'[\s·]+$', '', s); s = re.sub(r'(\s\d{1,2})+$', '', s)
     s = s.replace('for a maximum of :', '').replace(' :', ':').strip()
     if kind in ('ff', 'gl', 'q'):
@@ -105,12 +107,18 @@ def text(path, bands, tr, term, kind):
 def allw(term, t):
     ws = [w for w in re.findall(r"[a-z']{4,}", term.lower()) if w not in ('principle', 'motion', 'with', 'from', 'that', 'this')]
     n = norm(t); return bool(ws) and all(re.sub(r"'s$", '', w) in n for w in ws)
-def ok(term, txt, kind, qtext, mtext=''):
+STOP = set('that this with from which their there have been when where what into used will they them than then also more most such each other about these those make made being does only between through'.split())
+def overlap(a, b):
+    f = lambda t: {w[:5] for w in re.findall(r'[a-z]{4,}', t.lower()) if w not in STOP}
+    return len(f(a) & f(b))
+def ok(term, txt, kind, qtext, mtext='', d=''):
     if not txt or len(txt) < 8: return False
     if kind in ('ff', 'gl') and (re.match(r'[–\-]', txt) or (re.match(r'[a-z]', txt) and not has(term, txt[:40]))): return False
     if has(term, txt): return True
     if kind in ('ff', 'gl') and (len(txt) < 25 or not re.search(r'\b(is|are|means?|refers?|describes?|was|were)\b|:|–', txt)): return False
     if kind == 'ms' and re.match(r'(Statement of|Reference to|Correct |Any valid)', txt): return False
+    if re.search(r'Sample answer|Indicative content|Getty|Level [1-4]\b|\[\d+\]\s*$|Candidates? (should|must|may)|NB Answer', txt, re.I): return False
+    if not has(term, txt) and d and overlap(txt, d + ' ' + term) == 0: return False
     if kind == 'q' and mtext and has(term, mtext[:600]) and len(txt) < 400: return True
     if kind == 'ms' and qtext and allw(term, qtext) and re.search(r'\b(state|statement|define|meant by|what is|explain what|describe what)\b', qtext, re.I): return True
     if kind == 'ms' and qtext:
@@ -133,7 +141,7 @@ def run(slug):
             url = c['u']; tr = (.02, .98)
         x = text(local(url), c['b'], tr, t['t'], c['s'])
         qq = QT.get(str(c.get('r'))) or ['', ''] if c['s'] in ('ms', 'q') else ['', '']
-        if ok(t['t'], x, c['s'], qq[0] or '', qq[1] or ''): res[i] = x
+        if ok(t['t'], x, c['s'], qq[0] or '', qq[1] or '', t.get('d') or ''): res[i] = x
         else: bad.append((t['t'], c['s'], (x or '')[:80]))
     os.makedirs('/home/claude/g4/out', exist_ok=True)
     json.dump(res, open(f'/home/claude/g4/out/{slug}.json', 'w'), ensure_ascii=False, indent=0)
