@@ -2674,6 +2674,8 @@ const PPR = (() => {
   return { wire, exportPdf, viewer, openFile, lazyCrop, canvases, files, pdfLib: jsPDFlib };
 })();
 let PAPERLINKS = {};
+const PPSEL = (() => { let m = {}; try { m = JSON.parse(localStorage.getItem('ergsNL.ppsel') || '{}'); } catch (e) {} const save = () => { try { localStorage.setItem('ergsNL.ppsel', JSON.stringify(m)); } catch (e) {} };
+  return { get: k => new Set(m[k] || []), set: (k, S) => { if (S.size) m[k] = [...S]; else delete m[k]; save(); } }; })();
 const PP = { idx: null, data: {}, subj: null, lvl: null, tier: null, unit: '', topic: null, view: ['q', 'heat', 'gloss'].includes(localStorage.getItem('ergsNL.ppview')) ? localStorage.getItem('ergsNL.ppview') : 'q', ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') !== '0', open: null };
 const ppUnit = u => /^AS\d/.test(u) ? 'AS ' + u.slice(2) : /^A2\d/.test(u) ? 'A2 ' + u.slice(2) : /^C\d$/.test(u) ? 'Component ' + u.slice(1) : u === 'U3' ? 'Unit 3 (legacy)' : u ? 'Unit ' + u : '';
 const ppKey = p => [p.y, p.s, p.t, p.u, p.b, p.o].join('|');
@@ -2835,7 +2837,8 @@ async function renderPapers() {
   const list = qs.filter(q => ti < 0 ? q[5] < 0 : q[5] === ti || q[6] === ti).sort((a, b) => { const A = D.papers[a[0]], B = D.papers[b[0]]; return (B.y - A.y) || String(A.s).localeCompare(String(B.s)) || String(A.u).localeCompare(String(B.u)) || (parseInt(String(a[1]).replace(/\D/g, '')) - parseInt(String(b[1]).replace(/\D/g, ''))); });
   const tot = list.reduce((a, q) => a + q[3], 0);
   let lastY = null;
-  body.innerHTML = `<p class="pp-count">${list.length} question${list.length === 1 ? '' : 's'} · ${tot} marks${D.zip ? ` · <a href="https://apps.ccea.org.uk/pastpapers/${esc(D.zip)}" target="_blank" rel="noopener">all ${esc(D.s)} papers from CCEA ⬇</a>` : ''}</p>
+  const SEL = PPSEL.get(L.k), shownRd = list.filter(q => D.papers[q[0]].f && q[7]).map(q => D.qs.indexOf(q));
+  body.innerHTML = `<div class="pp-selbar" id="ppSelBar"></div><p class="pp-count">${list.length} question${list.length === 1 ? '' : 's'} · ${tot} marks${D.zip ? ` · <a href="https://apps.ccea.org.uk/pastpapers/${esc(D.zip)}" target="_blank" rel="noopener">all ${esc(D.s)} papers from CCEA ⬇</a>` : ''}</p>
     <ol class="pp-list">${list.map(q => {
       const p = D.papers[q[0]], k = ppKey(p), lk = LK[k] || {}, er = LK['er|' + p.y + '|' + p.s] || '';
       const qn = String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1];
@@ -2845,34 +2848,55 @@ async function renderPapers() {
       const form = PP.open === k ? `<form class="pp-form" data-ppform="${esc(k)}"><label>Question paper PDF link<input name="qp" type="url" value="${esc(lk.qp || '')}" placeholder="https://…/paper.pdf"></label><label>Mark scheme PDF link<input name="ms" type="url" value="${esc(lk.ms || '')}" placeholder="https://…/mark-scheme.pdf"></label><label>Chief examiner report, ${esc(p.s)} ${p.y}<input name="er" type="url" value="${esc(er)}" placeholder="https://…/report.pdf"></label><div><button class="btn primary" type="submit">Save links</button> <button class="linkbtn" type="button" data-ppclose>Cancel</button></div></form>` : '';
       const pn = [p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.b ? 'Booklet ' + p.b : '', p.o ? (/^P\d$/.test(p.o) ? 'Paper ' + p.o.slice(1) : 'Option ' + p.o) : ''].filter(Boolean).join(' · ');
       const rd = p.f && q[7];
-      if (rd) return `${head}<li class="pp-q pp-rd" data-ppi="${D.qs.indexOf(q)}"><div class="pp-qh"><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
+      if (rd) return `${head}<li class="pp-q pp-rd${SEL.has(D.qs.indexOf(q)) ? ' pp-picked' : ''}" data-ppi="${D.qs.indexOf(q)}"><div class="pp-qh"><label class="pp-pick" title="Select this question to download"><input type="checkbox" data-pppick="${D.qs.indexOf(q)}"${SEL.has(D.qs.indexOf(q)) ? ' checked' : ''} aria-label="Select ${esc(qn)}, ${esc(p.y + ' ' + pn)}"></label><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
         <div class="ppr-crop" data-ppc="paper"><p class="ppr-load">Loading question…</p></div>
         <div class="pp-acts">${p.ms && q[9] && PP.ms ? `<button class="pp-btn ms" data-ppms aria-expanded="false">Show the mark scheme</button>` : ''}<button class="pp-btn" data-ppview>Open in the viewer</button>${PP.er && q[10] ? `<button class="pp-btn er" data-pper aria-expanded="false">Examiner’s comment</button>` : PP.er && er ? btn(er, 'Examiner report', 0, 'er') : ''}${p.au ? `<button class="pp-btn au" data-ppau>▶ Listening audio</button>` : ''}</div><div class="ppr-crop ppr-ms" data-ppc="ms" hidden></div><div class="ppr-crop ppr-er" data-ppc="er" hidden></div><div class="ppr-audio" hidden></div>${form}</li>`;
       return `${head}<li class="pp-q"><div class="pp-qh"><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
         <div class="pp-acts">${btn(lk.qp, 'Question', q[2], 'qp')}${PP.ms && p.ms ? btn(lk.ms, 'Mark scheme', q[4], 'ms') : ''}${PP.er ? btn(er, 'Examiner report', 0, 'er') : ''}${ed}</div>${form}</li>`;
     }).join('')}</ol>`;
   PPR.wire(body, D, L.k);
-  const dl = $('#ppDl'); if (dl) dl.onclick = () => {
-    const rdN = list.filter(q => D.papers[q[0]].f && q[7]).length; if (!rdN) { toast('None of these questions are in the reader yet, so there’s nothing to download.'); return; }
-    const anyEr = list.some(q => q[10]), tn = ti < 0 ? 'Mixed topics' : D.topics[ti][1], title = `${D.s} ${LL.label}: ${tn}`;
+  const selList = () => [...SEL].map(i => D.qs[i]).filter(q => q && D.papers[q[0]] && D.papers[q[0]].f && q[7]).sort((a, b) => { const A = D.papers[a[0]], B = D.papers[b[0]]; return (B.y - A.y) || String(A.s).localeCompare(String(B.s)) || String(A.u).localeCompare(String(B.u)) || (parseInt(String(a[1]).replace(/\D/g, '')) - parseInt(String(b[1]).replace(/\D/g, ''))); });
+  const selBar = () => {
+    const n = SEL.size, b = $('#ppSelBar'); if (!b) return;
+    const shownSel = shownRd.filter(i => SEL.has(i)).length, allOn = shownRd.length && shownSel === shownRd.length;
+    b.innerHTML = shownRd.length || n ? `<span class="pp-selinfo">${n ? `<b>${n}</b> question${n === 1 ? '' : 's'} selected${n > shownSel ? ` <small>(${n - shownSel} in other topics)</small>` : ''}` : 'Tick questions to build your own set'}</span>
+      ${shownRd.length ? `<button type="button" class="linkbtn" id="ppSelAll">${allOn ? 'Untick all shown' : `Tick all ${shownRd.length} shown`}</button>` : ''}${n ? `<button type="button" class="linkbtn" id="ppSelClr">Clear selection</button><button type="button" class="pp-dl pp-dl-go" id="ppSelDl">⬇ Download selected (${n})</button>` : ''}` : '';
+    b.classList.toggle('on', n > 0);
+    const a = $('#ppSelAll'); if (a) a.onclick = () => { shownRd.forEach(i => allOn ? SEL.delete(i) : SEL.add(i)); PPSEL.set(L.k, SEL); syncPicks(); };
+    const c = $('#ppSelClr'); if (c) c.onclick = () => { SEL.clear(); PPSEL.set(L.k, SEL); syncPicks(); };
+    const d = $('#ppSelDl'); if (d) d.onclick = () => openDl(true, d);
+  };
+  const syncPicks = () => { body.querySelectorAll('[data-pppick]').forEach(cb => { const on = SEL.has(+cb.dataset.pppick); cb.checked = on; cb.closest('.pp-q').classList.toggle('pp-picked', on); }); selBar(); };
+  body.querySelectorAll('[data-pppick]').forEach(cb => cb.onchange = () => { const i = +cb.dataset.pppick; cb.checked ? SEL.add(i) : SEL.delete(i); PPSEL.set(L.k, SEL); syncPicks(); });
+  selBar();
+  const dl = $('#ppDl'); if (dl) dl.onclick = () => openDl(SEL.size > 0, dl);
+  function openDl(preferSel, dl) {
+    const shown = list.filter(q => D.papers[q[0]].f && q[7]), picked = selList();
+    if (!shown.length && !picked.length) { toast('None of these questions are in the reader yet, so there’s nothing to download.'); return; }
+    const tn = ti < 0 ? 'Mixed topics' : D.topics[ti][1];
+    let useSel = preferSel && picked.length > 0 || !shown.length;
+    const mk = () => { const L2 = useSel ? picked : shown; return { L2, rdN: L2.length, anyEr: L2.some(q => q[10]), title: `${D.s} ${LL.label}: ${useSel ? 'Selected questions' : tn}` }; };
+    let { L2, rdN, anyEr, title } = mk();
     const dlg = document.createElement('dialog'); dlg.className = 'pp-exp';
-    dlg.innerHTML = `<form method="dialog"><h3>Download ${rdN} question${rdN === 1 ? '' : 's'}</h3><p class="muted">${esc(title)}</p>
-      <fieldset><legend>Include</legend><label><input type="checkbox" checked disabled> Questions</label><label><input type="checkbox" name="ms"${PP.ms ? ' checked' : ''}> Mark schemes</label>${anyEr ? `<label><input type="checkbox" name="er"${PP.er ? ' checked' : ''}> Examiner’s comments</label>` : ''}</fieldset>
+    const which = picked.length && shown.length ? `<fieldset class="pp-exp-which"><legend>Which questions</legend><label><input type="radio" name="which" value="sel"${useSel ? ' checked' : ''}> Only the ${picked.length} I’ve selected</label><label><input type="radio" name="which" value="all"${useSel ? '' : ' checked'}> All ${shown.length} shown in this topic</label></fieldset>` : '';
+    dlg.innerHTML = `<form method="dialog"><h3>Download <span class="pp-exp-n">${rdN}</span> question<span class="pp-exp-s">${rdN === 1 ? '' : 's'}</span></h3><p class="muted pp-exp-t">${esc(title)}</p>
+      ${which}<fieldset><legend>Include</legend><label><input type="checkbox" checked disabled> Questions</label><label><input type="checkbox" name="ms"${PP.ms ? ' checked' : ''}> Mark schemes</label>${shown.concat(picked).some(q => q[10]) ? `<label><input type="checkbox" name="er"${PP.er ? ' checked' : ''}> Examiner’s comments</label>` : ''}</fieldset>
       <fieldset class="pp-exp-where"><legend>Put answers</legend><label><input type="radio" name="where" value="end" checked> At the end (a pupil set)</label><label><input type="radio" name="where" value="inline"> After each question (a teacher copy)</label></fieldset>
       ${rdN > 80 ? `<p class="muted">That’s a lot of questions – the file will be large and take a minute or two.</p>` : ''}
       <div class="pp-exp-btns"><button value="cancel" class="pp-dl" type="submit">Cancel</button><button value="go" class="pp-dl pp-dl-go" type="submit">⬇ Download PDF</button></div></form>`;
     document.body.append(dlg);
     const f = dlg.querySelector('form'), sync = () => { const any = f.ms.checked || (f.er && f.er.checked); f.querySelectorAll('[name=where]').forEach(r => r.disabled = !any); };
     f.ms.onchange = sync; if (f.er) f.er.onchange = sync; sync();
+    if (f.which) f.querySelectorAll('[name=which]').forEach(r => r.onchange = () => { useSel = f.which.value === 'sel'; ({ L2, rdN, anyEr, title } = mk()); f.querySelector('.pp-exp-n').textContent = rdN; f.querySelector('.pp-exp-s').textContent = rdN === 1 ? '' : 's'; f.querySelector('.pp-exp-t').textContent = title; });
     dlg.onclose = async () => {
       const go = dlg.returnValue === 'go', o = { ms: f.ms.checked, er: !!(f.er && f.er.checked), inline: f.where.value === 'inline', title, file: 'CCEA ' + title };
       dlg.remove(); if (!go) return;
       dl.disabled = true; const was = dl.textContent;
-      try { await PPR.exportPdf(D, L.k, list, o, (a, b) => { dl.textContent = `Making PDF… ${Math.round(a / b * 100)}%`; }); dl.textContent = '✓ Downloaded'; setTimeout(() => { dl.textContent = was; dl.disabled = false; }, 2500); }
+      try { await PPR.exportPdf(D, L.k, L2, o, (a, b) => { dl.textContent = `Making PDF… ${Math.round(a / b * 100)}%`; }); dl.textContent = '✓ Downloaded'; setTimeout(() => { dl.textContent = was; dl.disabled = false; }, 2500); }
       catch (e) { dl.textContent = was; dl.disabled = false; toast('Couldn’t make the PDF. Check your connection and try again.'); }
     };
     dlg.showModal();
-  };;
+  }
   body.querySelectorAll('[data-ppedit]').forEach(b => b.onclick = () => { PP.open = PP.open === b.dataset.ppedit ? null : b.dataset.ppedit; renderPapers(); });
   body.querySelectorAll('[data-ppclose]').forEach(b => b.onclick = () => { PP.open = null; renderPapers(); });
   body.querySelectorAll('[data-ppform]').forEach(f => f.onsubmit = e => {

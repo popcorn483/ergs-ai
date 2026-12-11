@@ -1726,3 +1726,12 @@ body.ppv-on{overflow:hidden}
 .ppg-sp{font:inherit;font-size:11px;margin-left:6px;padding:1px 7px;border:1px solid #d6dbe6;border-radius:999px;background:#fff;color:var(--navy);cursor:pointer;vertical-align:middle}
 #ppgO{font:inherit;padding:8px 10px;border:1px solid #d6dbe6;border-radius:10px;background:#fff}
 .ppg-sh{margin:14px 0 6px;font-size:13px;font-weight:700;color:#4a5363;text-transform:none;letter-spacing:.01em;border-left:3px solid var(--navy);padding-left:8px}
+.pp-pick{display:inline-flex;align-items:center;cursor:pointer;margin-right:-4px}
+.pp-pick input{width:20px;height:20px;accent-color:var(--navy);cursor:pointer}
+.pp-q.pp-picked{outline:2px solid var(--navy);outline-offset:-2px;background:#f4f7fc}
+.pp-selbar:empty{display:none}
+.pp-selbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;margin:0 0 10px;border:1px dashed #b8c2d6;border-radius:12px;background:#fff;font-size:14px}
+.pp-selbar.on{border:1px solid var(--navy);background:#eef3fb;box-shadow:0 2px 8px rgba(20,40,75,.12)}
+.pp-selbar .pp-selinfo{flex:1 1 200px;color:#4a5468}.pp-selbar .pp-selinfo b{color:var(--navy)}
+.pp-selbar .pp-dl-go{margin-left:auto}
+.pp-exp-which label{display:block}

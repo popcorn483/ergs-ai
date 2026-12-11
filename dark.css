@@ -416,3 +416,7 @@ html.dark mark.ph{background:#4a3c14;color:#f6dea0}
 html.dark ::placeholder{color:#7d8aa0}
 html.dark select option{background:#151e2b;color:#e2e8f0}
 html.dark .bk-page,html.dark .lf-face{color:#1c2430}
+html.dark .pp-q.pp-picked{background:#1a2333;outline-color:var(--navy-text)}
+html.dark .pp-selbar{background:#151c26;border-color:#3a4558}
+html.dark .pp-selbar.on{background:#1a2333;border-color:var(--navy-text)}
+html.dark .pp-selbar .pp-selinfo{color:#bdc3d0}html.dark .pp-selbar .pp-selinfo b{color:var(--navy-text)}
