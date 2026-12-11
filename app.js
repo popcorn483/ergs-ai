@@ -2675,7 +2675,7 @@ const PPR = (() => {
 })();
 let PAPERLINKS = {};
 const PP = { idx: null, data: {}, subj: null, lvl: null, tier: null, unit: '', topic: null, view: ['q', 'heat', 'gloss'].includes(localStorage.getItem('ergsNL.ppview')) ? localStorage.getItem('ergsNL.ppview') : 'q', ms: localStorage.getItem('ergsNL.ppms') !== '0', er: localStorage.getItem('ergsNL.pper') !== '0', open: null };
-const ppUnit = u => /^AS\d/.test(u) ? 'AS ' + u.slice(2) : /^A2\d/.test(u) ? 'A2 ' + u.slice(2) : u ? 'Unit ' + u : '';
+const ppUnit = u => /^AS\d/.test(u) ? 'AS ' + u.slice(2) : /^A2\d/.test(u) ? 'A2 ' + u.slice(2) : /^C\d$/.test(u) ? 'Component ' + u.slice(1) : u === 'U3' ? 'Unit 3 (legacy)' : u ? 'Unit ' + u : '';
 const ppKey = p => [p.y, p.s, p.t, p.u, p.b, p.o].join('|');
 const ppPaperName = p => [ppUnit(p.u), p.b ? 'Booklet ' + p.b : '', p.o ? (/^P\d$/.test(p.o) ? 'Paper ' + p.o.slice(1) : 'Option ' + p.o) : '', p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : ''].filter(Boolean).join(' · ');
 const ppPdf = (url, page) => url ? url + (page && /\.pdf(\?|$)/i.test(url.split('#')[0]) ? '#page=' + page : '') : '';
@@ -2835,7 +2835,7 @@ async function renderPapers() {
   const list = qs.filter(q => ti < 0 ? q[5] < 0 : q[5] === ti || q[6] === ti).sort((a, b) => { const A = D.papers[a[0]], B = D.papers[b[0]]; return (B.y - A.y) || String(A.s).localeCompare(String(B.s)) || String(A.u).localeCompare(String(B.u)) || (parseInt(String(a[1]).replace(/\D/g, '')) - parseInt(String(b[1]).replace(/\D/g, ''))); });
   const tot = list.reduce((a, q) => a + q[3], 0);
   let lastY = null;
-  body.innerHTML = `<p class="pp-count">${list.length} question${list.length === 1 ? '' : 's'} · ${tot} marks · <a href="https://apps.ccea.org.uk/pastpapers/${esc(D.zip)}" target="_blank" rel="noopener">all ${esc(D.s)} papers from CCEA ⬇</a></p>
+  body.innerHTML = `<p class="pp-count">${list.length} question${list.length === 1 ? '' : 's'} · ${tot} marks${D.zip ? ` · <a href="https://apps.ccea.org.uk/pastpapers/${esc(D.zip)}" target="_blank" rel="noopener">all ${esc(D.s)} papers from CCEA ⬇</a>` : ''}</p>
     <ol class="pp-list">${list.map(q => {
       const p = D.papers[q[0]], k = ppKey(p), lk = LK[k] || {}, er = LK['er|' + p.y + '|' + p.s] || '';
       const qn = String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1];
