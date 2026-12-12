@@ -1757,3 +1757,11 @@ ul.ppg-w{padding-left:20px}ul.ppg-w li{margin:1px 0}
 .ppg-chip:hover{border-color:var(--navy)}
 .ppg-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}.ppg-chip.on small{color:#cdd6e6}
 .ppg-chip .ppg-ic{cursor:pointer}
+.pp-clips{margin:8px 0 6px;padding:8px 10px;border:1px solid #e2d9c4;background:#fbf8f1;border-radius:10px;display:grid;gap:6px}
+.pp-clip{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.pp-clip-ic{font-size:18px;line-height:1.2}
+.pp-clip b{font-weight:600}.pp-clip-d{color:#6a7385;margin-left:8px;font-size:13px}
+.pp-clip-m{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#4a5468;margin-top:2px}
+.pp-clip-tc{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;color:#1f2a3d}
+.pp-clip-m a{color:var(--navy)}
+.pp-clip-n{margin:0;font-size:12px;color:#7a8396}

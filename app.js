@@ -2651,7 +2651,7 @@ const PPR = (() => {
     const extras = [o.ms && 'mark schemes', o.er && 'examiner comments'].filter(Boolean).join(' and ');
     text(o.title, 16, true, 2); text(rd.length + ' questions from CCEA past papers' + (extras ? ', with ' + extras + (o.inline ? ' after each question' : ' at the end') : '') + '.', 10, false, 10);
     let n = 0; const tot = rd.length * (1 + (o.ms ? 1 : 0) + (o.er ? 1 : 0));
-    const addQ = async q => { const F = files(D, slug, q[0]); text(name(q), 10, true, 2); try { for (const cv of await canvases(F.paper, q[7], q[8])) place(cv); } catch (e) { text('(This question could not be loaded.)', 9); } prog(++n, tot); };
+    const addQ = async q => { const F = files(D, slug, q[0]); text(name(q), 10, true, 2); ppClipHits(D, q).forEach(c => text(((c.k ? c.k === 'still' : !/–/.test(c.tc || '')) ? 'Still: ' : 'Sequence: ') + (c.seq ? c.seq + ' - ' : '') + c.f + (c.y ? ' (' + c.y + ')' : '') + (c.d ? ', dir. ' + c.d : '') + (c.tc ? '  |  ' + c.tc : '') + (c.ed ? '  (' + c.ed + ')' : ''), 9, false, 2)); try { for (const cv of await canvases(F.paper, q[7], q[8])) place(cv); } catch (e) { text('(This question could not be loaded.)', 9); } prog(++n, tot); };
     const addMs = async (q, head) => { if (hasMs(q)) { const F = files(D, slug, q[0]); text(head ? name(q) : 'Mark scheme', head ? 10 : 9, true, 2); try { for (const cv of await canvases(F.ms, q[9], null, [.02, .98])) place(cv); } catch (e) { text('(Mark scheme could not be loaded.)', 9); } } prog(++n, tot); };
     const addEr = async (q, head) => { if (hasEr(q)) { const F = files(D, slug, q[0]), r = (D.reps || [])[q[10][0]]; text((head ? name(q) + '  -  ' : '') + 'Chief Examiner\'s report' + (r ? ' (' + r[1] + ' ' + r[0] + ')' : ''), head ? 10 : 9, true, 2); try { for (const cv of await canvases(F.rep(q[10][0]), q[10][1], null, [.03, .97])) place(cv); } catch (e) { text('(Examiner comment could not be loaded.)', 9); } } prog(++n, tot); };
     if (o.inline) { for (const q of rd) { await addQ(q); if (o.ms) await addMs(q); if (o.er) await addEr(q); y += 10; } }
@@ -2709,6 +2709,22 @@ function ppHeat(body, D, qs, L) {
 /* Key terms: every key term in CCEA's specification. Each shows CCEA's own wording where it exists, as a cut-out of the PDF:
    the mark scheme first, then CCEA's glossary or fact file, then an exam question that described it; otherwise our wording, labelled as such. */
 const GSRC = { ms: 'CCEA mark scheme', gl: 'CCEA glossary', ff: 'CCEA fact file', q: 'CCEA exam question wording' };
+function ppClipHits(D, q) {
+  const C = D.clips && D.clips[q[0]]; if (!C || !C.length) return [];
+  const lab = String(q[1]), num = (lab.match(/^\d+/) || [])[0], let0 = (lab.match(/^[A-Z]/) || [])[0], u = D.papers[q[0]].u || '';
+  const secOf = n => /^AS/.test(u) ? (n <= 2 ? 'A' : 'B') : (n <= 2 ? 'A' : n === 3 ? 'B' : 'C');
+  return C.filter(c => c.q ? c.q === num : c.sec && (let0 ? c.sec === let0 : num && secOf(+num) === c.sec));
+}
+function ppClips(D, q) {
+  const C = D.clips && D.clips[q[0]]; if (!C || !C.length) return '';
+  const hit = ppClipHits(D, q);
+  if (!hit.length) return '';
+  return `<div class="pp-clips">${hit.map(c => {
+    const still = c.k ? c.k === 'still' : !/–/.test(c.tc || ''), title = c.f.replace(/\s*[–-]?\s*(Series|Season|Episode)\b.*$/i, '').replace(/[“”"]/g, '').trim();
+    return `<div class="pp-clip"><span class="pp-clip-ic" aria-hidden="true">${still ? '🖼️' : '🎬'}</span><div><b>${esc(c.seq ? c.seq + ': ' : '')}<i>${esc(c.f)}</i>${c.y ? ` (${c.y})` : ''}</b>${c.d ? `<span class="pp-clip-d">dir. ${esc(c.d)}</span>` : ''}
+      <div class="pp-clip-m"><span>${still ? 'Still' : 'Sequence'}${c.tc ? ` · <span class="pp-clip-tc">${esc(c.tc)}</span>` : ''}</span>${c.ed ? `<span>${esc(c.ed)}</span>` : ''}<a href="https://www.justwatch.com/uk/search?q=${encodeURIComponent(title)}" target="_blank" rel="noopener">Where to watch ↗</a></div></div></div>`;
+  }).join('')}<p class="pp-clip-n">CCEA doesn’t publish the exam clips, so cue this up from your own copy at the time code shown.</p></div>`;
+}
 async function ppGloss(body, D, L, inSel) {
   if (D.gloss && (typeof D.gloss === 'string' || D.gloss === 1)) { body.innerHTML = '<p class="muted">Loading…</p>'; try { const G = await ppLoad('gloss/' + L.k + '.json'); if (G.wx) { try { const W = await decJSON(G.wx); G.terms.forEach((t, i) => { if (W[i]) t.w = W[i]; }); } catch (e) {} } D.gloss = G.terms; D.glossOther = G.other; D.glossSpec = G.spec; } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the key terms. Try again in a moment.</p>'; return; } }
   const combined = /Award\)/.test(L.label || '');
@@ -2861,7 +2877,7 @@ async function renderPapers() {
       const form = PP.open === k ? `<form class="pp-form" data-ppform="${esc(k)}"><label>Question paper PDF link<input name="qp" type="url" value="${esc(lk.qp || '')}" placeholder="https://…/paper.pdf"></label><label>Mark scheme PDF link<input name="ms" type="url" value="${esc(lk.ms || '')}" placeholder="https://…/mark-scheme.pdf"></label><label>Chief examiner report, ${esc(p.s)} ${p.y}<input name="er" type="url" value="${esc(er)}" placeholder="https://…/report.pdf"></label><div><button class="btn primary" type="submit">Save links</button> <button class="linkbtn" type="button" data-ppclose>Cancel</button></div></form>` : '';
       const pn = [p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.b ? 'Booklet ' + p.b : '', p.o ? (/^P\d$/.test(p.o) ? 'Paper ' + p.o.slice(1) : 'Option ' + p.o) : ''].filter(Boolean).join(' · ');
       const rd = p.f && q[7];
-      if (rd) return `${head}<li class="pp-q pp-rd${SEL.has(D.qs.indexOf(q)) ? ' pp-picked' : ''}" data-ppi="${D.qs.indexOf(q)}"><div class="pp-qh"><label class="pp-pick" title="Select this question to download"><input type="checkbox" data-pppick="${D.qs.indexOf(q)}"${SEL.has(D.qs.indexOf(q)) ? ' checked' : ''} aria-label="Select ${esc(qn)}, ${esc(p.y + ' ' + pn)}"></label><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
+      if (rd) return `${head}<li class="pp-q pp-rd${SEL.has(D.qs.indexOf(q)) ? ' pp-picked' : ''}" data-ppi="${D.qs.indexOf(q)}"><div class="pp-qh"><label class="pp-pick" title="Select this question to download"><input type="checkbox" data-pppick="${D.qs.indexOf(q)}"${SEL.has(D.qs.indexOf(q)) ? ' checked' : ''} aria-label="Select ${esc(qn)}, ${esc(p.y + ' ' + pn)}"></label><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>${ppClips(D, q)}
         <div class="ppr-crop" data-ppc="paper"><p class="ppr-load">Loading question…</p></div>
         <div class="pp-acts">${p.ms && q[9] && PP.ms ? `<button class="pp-btn ms" data-ppms aria-expanded="false">Show the mark scheme</button>` : ''}<button class="pp-btn" data-ppview>Open in the viewer</button>${PP.er && q[10] ? `<button class="pp-btn er" data-pper aria-expanded="false">Examiner’s comment</button>` : PP.er && er ? btn(er, 'Examiner report', 0, 'er') : ''}${p.au ? `<button class="pp-btn au" data-ppau>▶ Listening audio</button>` : ''}</div><div class="ppr-crop ppr-ms" data-ppc="ms" hidden></div><div class="ppr-crop ppr-er" data-ppc="er" hidden></div><div class="ppr-audio" hidden></div>${form}</li>`;
       return `${head}<li class="pp-q"><div class="pp-qh"><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
