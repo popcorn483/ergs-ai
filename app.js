@@ -2835,7 +2835,7 @@ async function renderPapers() {
   const tOk = t => !combined || t[0] === letter || (t[0] === '*' && (t[1].startsWith(PP.sci) || !SCI.some(x => t[1].startsWith(x))));   /* Double / Single Award: this science's topics only */
   const count = i => i >= 0 && !tOk(D.topics[i]) ? 0 : qs.filter(q => i < 0 ? q[5] < 0 : q[5] === i || q[6] === i).length;
   const units = [...new Set(D.topics.map(t => t[0]))];
-  const topicOpts = units.map(u => { const o = D.topics.map((t, i) => [t, i]).filter(([t, i]) => t[0] === u && count(i)).map(([t, i]) => `<option value="${i}">${esc(t[1])} (${count(i)})</option>`).join(''); return o ? `<optgroup label="${esc(D.unitNames?.[u] || ppUnit(u) || 'Topics')}">${o}</optgroup>` : ''; }).join('') + (count(-1) ? `<optgroup label="Other"><option value="-1">Mixed or other topics (${count(-1)})</option></optgroup>` : '');
+  const topicOpts = units.map(u => { const o = D.topics.map((t, i) => [t, i]).filter(([t, i]) => t[0] === u && count(i)).map(([t, i]) => `<option value="${i}">${esc(t[1])} (${count(i)})</option>`).join(''); return o ? `<optgroup label="${esc(D.unitNames?.[u] || (u === '*' ? 'Topics' : ppUnit(u)) || 'Topics')}">${o}</optgroup>` : ''; }).join('') + (count(-1) ? `<optgroup label="Other"><option value="-1">Mixed or other topics (${count(-1)})</option></optgroup>` : '');
   if (PP.topic === null || !count(PP.topic)) PP.topic = D.topics.findIndex((t, i) => count(i));
   const mineN = subjects.filter(isMine).length;
   const sel = (id, label, opts, wide) => `<label class="pp-sel${wide ? ' pp-sel-wide' : ''}"><span>${label}</span><select id="${id}">${opts}</select></label>`;

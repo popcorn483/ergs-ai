@@ -45,12 +45,13 @@ HSC = [
  ('C', 'Care values and person-centred practice', r'care value|person.centred|dignity|respect|confidential|choice|empower|rights|independence|anti.?discriminat|equality|diversity|individual'),
  ('C', 'Communication in care', r'communicat|verbal|non.verbal|body language|listening|barrier|sign language|makaton|braille|interpreter|advocate|SOLER|active listening|tone'),
  ('C', 'Safeguarding, protection and legislation', r'safeguard|abuse|neglect|protect|legislation|\bact\b|policy|procedure|whistle|risk assessment|health and safety|infection control|data protection|human rights|equality act|children (order|act)'),
- ('S', 'Health and social care services and access', r'service|\bGP\b|hospital|statutory|voluntary|private|informal|trust|HSC|referral|access|barrier|primary care|secondary care|tertiary|community|residential|domiciliary|day care'),
+ ('S', 'Statutory, voluntary and private services', r'statutory|voluntary|private|informal|trust|\bHSC\b|charity|independent sector|service provision|commissioning|health and social care trust|organisation'),
+ ('S', 'Access to services and referral', r'access|barrier|referral|self.referral|GP|primary care|secondary care|tertiary|waiting|geographical|financial|language|cultural|eligibilit|assessment'),
  ('S', 'Care practitioners and multidisciplinary working', r'practitioner|nurse|social worker|doctor|care assistant|occupational therapist|physiotherapist|health visitor|midwife|role|multi.?disciplinary|team|professional|regulat|NISCC|NMC'),
  ('S', 'Human behaviour and psychological perspectives', r'behaviour|behaviourist|psychodynamic|humanistic|maslow|rogers|freud|social learning|bandura|cognitive|biological|perspective|theory|conditioning'),
 ]
 HSC_UN = {'G': 'Human growth and development', 'W': 'Health and well-being', 'C': 'Care practice', 'S': 'Services and practitioners'}
-_hold = {'Human growth and development': 'Human growth and life stages', 'Health and well-being': 'Health and well-being: definitions and lifestyle', 'Care values and practice': 'Care values and person-centred practice', 'Communication': 'Communication in care', 'Services and practitioners': 'Health and social care services and access', 'Safeguarding and legislation': 'Safeguarding, protection and legislation'}
+_hold = {'Human growth and development': 'Human growth and life stages', 'Health and well-being': 'Health and well-being: definitions and lifestyle', 'Care values and practice': 'Care values and person-centred practice', 'Communication': 'Communication in care', 'Services and practitioners': 'Statutory, voluntary and private services', 'Safeguarding and legislation': 'Safeguarding, protection and legislation'}
 S['gcse-health-and-social-care'] = dict(T=HSC, un=HSC_UN, old=_hold)
 S['gce-health-and-social-care'] = dict(T=HSC, un=HSC_UN, old=_hold)
 
@@ -130,18 +131,23 @@ S['gcse-learning-for-life-and-work'] = dict(um={'1': ['C'], '2': ['P'], '3': ['E
 
 S['gcse-motor-vehicle-and-road-user-studies'] = dict(T=[
  ('R', 'Road signs and markings', r'road sign|sign|marking|triangular|circular|blue|red circle|warning sign|regulatory|direction sign|line|yellow line|zig.?zag|chevron|hatched|box junction'),
- ('R', 'The Highway Code: rules of the road', r'highway code|rule|give way|right of way|priority|speed limit|overtak|junction|roundabout|crossroads|lane|motorway|dual carriageway|parking|stopping|signal|traffic light|pedestrian crossing|zebra|pelican|puffin|toucan'),
+ ('R', 'Junctions, roundabouts and right of way', r'junction|roundabout|crossroads|give way|right of way|priority|turning (left|right)|box junction|slip road|merge|filter'),
+ ('R', 'Speed limits, motorways and overtaking', r'speed limit|mph|km/h|motorway|dual carriageway|overtak|lane|hard shoulder|smart motorway|national speed|built.up'),
+ ('R', 'Crossings, traffic lights and signals', r'crossing|zebra|pelican|puffin|toucan|pegasus|traffic light|signal|amber|flashing|school crossing|lollipop'),
+ ('R', 'Parking, stopping and other Highway Code rules', r'highway code|park|stopping|waiting|loading|tram|bus lane|level crossing|towing|lights|horn|rule'),
  ('D', 'Driving skills and manoeuvres', r'manoeuvre|reverse|turn in the road|park|hill start|emergency stop|mirror|signal|MSM|blind spot|position|steering|clutch|gear|brake|accelerat|observation'),
  ('D', 'Hazard perception and driving conditions', r'hazard|anticipat|night|fog|rain|ice|snow|weather|skid|aquaplan|visibility|dazzle|following distance|two.second|stopping distance|thinking distance|braking distance|fatigue|distract|mobile phone'),
  ('D', 'Learning to drive: licences and tests', r'learner|L.?plate|R.?plate|restricted|provisional|licence|driving test|theory test|practical test|instructor|ADI|supervis|DVA|DVLA'),
- ('V', 'The vehicle: components and how they work', r'engine|cylinder|piston|crankshaft|fuel|ignition|spark|diesel|petrol|electric|hybrid|transmission|clutch|gearbox|suspension|steering|brake|battery|alternator|exhaust|catalytic|radiator|cooling|component'),
+ ('V', 'Engine, fuel and transmission', r'engine|cylinder|piston|crankshaft|fuel|ignition|spark|diesel|petrol|electric|hybrid|transmission|clutch|gearbox|exhaust|catalytic|radiator|cooling|four.stroke'),
+ ('V', 'Brakes, steering, suspension and tyres', r'brake|braking|steering|suspension|shock absorber|tyre|wheel|disc|drum|ABS|power steering'),
+ ('V', 'Electrics, lights and instruments', r'battery|alternator|electric|lights?|headlight|indicator|bulb|fuse|dashboard|warning light|instrument|wiper'),
  ('V', 'Vehicle maintenance and checks', r'maintenance|check|oil|coolant|tyre|tread|pressure|POWER|lights|wiper|washer|service|MOT|dipstick|level|bulb|defect|worn'),
  ('V', 'Vehicle safety features and the environment', r'safety feature|ABS|airbag|seat ?belt|crumple|side impact|ESC|traction|child seat|head restraint|euro ncap|emission|environment|pollution|CO2|eco.?driv|fuel economy|electric vehicle'),
  ('U', 'Vulnerable road users', r'vulnerable|pedestrian|cyclist|bicycle|motorcyclist|horse rider|child|elderly|disab|school|learner|new driver|animal'),
  ('L', 'Law, documents and insurance', r'insurance|third party|comprehensive|fully comp|premium|excess|no claims|road tax|vehicle (tax|excise)|registration|log book|V5|MOT certificate|document|law|offence|penalty|points|fine|disqualif|drink.?driv|drug.?driv|police'),
  ('L', 'Accidents, first aid and emergencies', r'accident|collision|crash|first aid|emergency|casualty|breakdown|hazard warning|police|report|witness|statistics'),
 ], un={'R': 'Rules of the road', 'D': 'The driver', 'V': 'The vehicle', 'U': 'Road users', 'L': 'Law and accidents'},
- old={'The Highway Code and road signs': 'The Highway Code: rules of the road', 'Driving skills and hazards': 'Driving skills and manoeuvres', 'The vehicle and maintenance': 'The vehicle: components and how they work', 'Vulnerable road users': 'Vulnerable road users', 'Law, insurance and accidents': 'Law, documents and insurance'})
+ old={'The Highway Code and road signs': 'Parking, stopping and other Highway Code rules', 'Driving skills and hazards': 'Driving skills and manoeuvres', 'The vehicle and maintenance': 'Engine, fuel and transmission', 'Vulnerable road users': 'Vulnerable road users', 'Law, insurance and accidents': 'Law, documents and insurance'})
 
 S['gcse-agriculture-and-land-use'] = dict(T=[
  ('S', 'Soil: types, properties and management', r'soil|clay|sand|loam|texture|structure|drainage|\bpH\b|lime|organic matter|humus|earthworm|cultivat|plough|compaction|erosion'),
@@ -163,7 +169,8 @@ S['gcse-construction-and-the-built-environment'] = dict(T=[
  ('I', 'The construction industry and careers', r'construction industry|career|job|role|trade|professional|architect|surveyor|engineer|site manager|bricklayer|joiner|plumber|electrician|apprentice|employ|client|contractor|sector'),
  ('I', 'The built environment and planning', r'built environment|planning|planning permission|building control|building regulation|development|infrastructure|housing|commercial|industrial|regeneration|local council|design brief'),
  ('H', 'Health and safety on site', r'health and safety|hazard|risk assessment|PPE|personal protective|accident|scaffold|ladder|COSHH|RIDDOR|safety sign|first aid|manual handling|HSENI|working at height|site safety'),
- ('M', 'Materials and their properties', r'material|brick|block|concrete|cement|mortar|timber|wood|steel|aggregate|plaster|glass|plastic|insulation|propert|sustainable material'),
+ ('M', 'Bricks, blocks, concrete and mortar', r'brick|block|concrete|cement|mortar|aggregate|sand|render|screed|precast|reinforced'),
+ ('M', 'Timber, metals, glass and other materials', r'timber|wood|steel|metal|glass|plastic|PVC|insulation|plaster|stone|slate|material|propert|sustainable material'),
  ('M', 'Foundations, walls and floors', r'foundation|strip|raft|pile|wall|cavity|DPC|damp.proof|lintel|floor|joist|screed|substructure|superstructure|bond|stretcher'),
  ('M', 'Roofs, doors, windows and finishes', r'roof|truss|rafter|tile|slate|felt|gutter|door|window|frame|stair|finish|paint|plaster|render|skirting|architrave'),
  ('M', 'Tools, equipment and methods', r'tool|equipment|level|spirit level|trowel|saw|drill|plant|mixer|method|process|technique|setting out|measure'),
@@ -171,7 +178,7 @@ S['gcse-construction-and-the-built-environment'] = dict(T=[
  ('D', 'Costing, quantities and scheduling', r'cost|estimate|quantit|bill of quantities|schedule|programme|gantt|tender|budget|calculate|area|volume|labour cost'),
  ('S', 'Services, energy and sustainability', r'service|plumbing|heating|electric|drainage|water supply|ventilation|energy|insulat|renewable|solar|heat pump|sustainab|U.value|carbon|environment|eco|waste|recycl'),
 ], un={'I': 'The industry', 'H': 'Health and safety', 'M': 'Materials and methods', 'D': 'Design and costing', 'S': 'Services and sustainability'},
- old={'The construction industry': 'The construction industry and careers', 'Health and safety': 'Health and safety on site', 'Materials and methods': 'Materials and their properties', 'Design and planning': 'Design, drawings and specifications', 'Services and sustainability': 'Services, energy and sustainability'})
+ old={'The construction industry': 'The construction industry and careers', 'Health and safety': 'Health and safety on site', 'Materials and methods': 'Timber, metals, glass and other materials', 'Design and planning': 'Design, drawings and specifications', 'Services and sustainability': 'Services, energy and sustainability'})
 
 S['gcse-engineering-and-manufacturing'] = dict(T=[
  ('M', 'Metals and alloys', r'metal|ferrous|non.ferrous|steel|aluminium|copper|brass|bronze|alloy|cast iron|zinc|tin|stainless'),
@@ -237,10 +244,11 @@ S['gcse-english-language'] = dict(T=[
 
 S['gce-life-and-health-sciences'] = dict(T=[
  ('B', 'Cells, tissues and microscopy', r'cell|organelle|microscop|tissue|membrane|nucleus|mitochondri|magnification|stem cell'),
- ('B', 'Body systems: heart, lungs and circulation', r'heart|cardiac|circulat|blood|artery|vein|lung|respirat|breath|ventilat|ECG|pulse|blood pressure'),
+ ('B', 'Body systems: heart, lungs and circulation', r'heart|cardiac|circulat|blood|artery|vein|lung|respirat|breath|ventilat|\bECG\b|pulse|blood pressure'),
  ('B', 'Body systems: digestion, kidneys and homeostasis', r'digest|enzyme|kidney|renal|homeostasis|liver|insulin|glucose|diabet|hormone|endocrine|temperature regulation'),
  ('B', 'Microbiology, disease and immunity', r'microb|bacteria|virus|fung|pathogen|infection|disease|immun|antibod|vaccin|antibiotic|aseptic|culture|agar'),
- ('B', 'Genetics and inheritance', r'DNA|\bgenes?\b|genetic|chromosome|inherit|allele|mutation|PCR|electrophoresis|genome'),
+ ('B', 'DNA, genes and genetic techniques', r'DNA|\bgenes?\b|PCR|electrophoresis|genome|sequenc|replication|protein synthesis|base|nucleotide|genetic (engineer|test|screen)'),
+ ('B', 'Inheritance and genetic disorders', r'inherit|allele|dominant|recessive|genotype|phenotype|punnett|cystic fibrosis|sickle|huntington|carrier|pedigree|chromosome|mutation|down.s syndrome'),
  ('C', 'Atomic structure, bonding and the Periodic Table', r'atom|electron|proton|neutron|isotope|periodic|bond|ionic|covalent|structure|element|group'),
  ('C', 'Quantitative chemistry and titrations', r'mole|concentration|titrat|burette|pipette|calculat|mass|yield|volumetric|standard solution|mol'),
  ('C', 'Organic chemistry and pharmaceuticals', r'organic|alkane|alkene|alcohol|carboxylic|ester|functional group|polymer|drug|pharmaceutical|aspirin|paracetamol|synthesis'),
@@ -248,7 +256,8 @@ S['gce-life-and-health-sciences'] = dict(T=[
  ('C', 'Energetics, rates and equilibrium', r'enthalpy|energy change|exothermic|endothermic|rate|catalyst|equilibrium|reversible|activation energy'),
  ('P', 'Forces, motion and biomechanics', r'force|motion|velocity|acceleration|momentum|moment|lever|biomechan|pressure|stress|strain|newton'),
  ('P', 'Electricity and medical instrumentation', r'electric|current|voltage|resistance|circuit|sensor|\bECG\b|\bEEG\b|defibrillat|power|instrument'),
- ('P', 'Waves, imaging and radiation in medicine', r'wave|ultrasound|x.ray|radiation|radioactiv|half.life|imaging|\bMRI\b|\bCT\b|\bPET\b|endoscop|optical fibre|laser|electromagnetic|gamma|isotope|dose'),
+ ('P', 'Waves, ultrasound and optical imaging', r'wave|ultrasound|endoscop|optical fibre|laser|refract|reflect|total internal|frequency|wavelength|doppler|\bMRI\b'),
+ ('P', 'X-rays, radioactivity and nuclear medicine', r'x.ray|radiation|radioactiv|half.life|\bCT\b|\bPET\b|gamma|isotope|tracer|dose|ionis|alpha|beta|radiotherap|sievert'),
  ('H', 'Health, lifestyle and public health', r'health|lifestyle|diet|exercise|smoking|alcohol|obes|public health|epidemiolog|screening|health promotion'),
  ('H', 'Scientific investigation and practical skills', r'investigat|experiment|hypothes|variable|control|method|risk|safety|reliab|valid|accura|precis|uncertainty|error|data|graph|conclusion'),
 ], un={'B': 'Biology', 'C': 'Chemistry', 'P': 'Physics', 'H': 'Health science and skills'},

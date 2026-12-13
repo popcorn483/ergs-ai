@@ -34,10 +34,13 @@ BIO = [  # (parent old topic, unit 1|2, child, regex)
  ('Health, disease and defence', 2, 'Antibiotics, aseptic technique and drug development', r'antibiotic|penicillin|aseptic|agar|petri|inoculat|clear zone|drug (trial|testing|development)|placebo|double.blind|clinical trial|resistan'),
 ]
 CHEM = [
- ('Atomic structure', 1, 'Atomic structure and isotopes', r'proton|neutron|electron|isotope|atomic number|mass number|nucleus|shell|electronic configuration|relative atomic|atom'),
+ ('Atomic structure', 1, 'Atomic structure: protons, neutrons and electrons', r'proton|neutron|electron|atomic number|mass number|nucleus|subatomic|relative charge|relative mass|atom'),
+ ('Atomic structure', 1, 'Isotopes and relative atomic mass', r'isotope|relative atomic mass|abundance|chlorine.35|carbon.1[24]'),
+ ('Atomic structure', 1, 'Electronic configuration', r'electronic (configuration|structure)|shell|energy level|2,8|2\.8|dot and cross diagram of an atom'),
  ('Bonding, structures and nanoparticles', 1, 'Ionic, covalent and metallic bonding', r'ionic|covalent|metallic|bond|dot and cross|\bion\b|ions|shared pair|lattice|delocalised|transfer of electrons'),
  ('Bonding, structures and nanoparticles', 1, 'Structures, properties and nanoparticles', r'diamond|graphite|graphene|fullerene|nano|giant|simple molecular|melting point|conduct|structure|C\s*60|buckminster|property|properties'),
- ('Formulae, equations and mixtures', 1, 'Formulae and equations', r'formula|equation|balanced|state symbol|ionic equation|valency|word equation|symbol'),
+ ('Formulae, equations and mixtures', 1, 'Writing chemical formulae', r'formula|formulae|valency|symbol|name of the compound|ions? present|ate\b|ide\b'),
+ ('Formulae, equations and mixtures', 1, 'Balancing equations and state symbols', r'balanc|equation|state symbol|\(aq\)|\(s\)|\(l\)|\(g\)|ionic equation|word equation|half.equation'),
  ('Formulae, equations and mixtures', 1, 'Separating mixtures and purity', r'mixture|chromatograph|distillation|filtrat|evaporat|crystallis|separat|solvent|solute|soluble|insoluble|pure|purity|\bRf\b|melting point|decant'),
  ('Acids, bases and salts', 1, 'Acids, alkalis, pH and indicators', r'\bpH\b|indicator|litmus|universal indicator|methyl orange|phenolphthalein|acid|alkali|\bH\s*\+|\bOH\s*\-|strong|weak|hydrogen ion'),
  ('Acids, bases and salts', 1, 'Neutralisation, reactions of acids and making salts', r'neutralis|\bsalt|carbonate|effervesc|fizz|metal oxide|hydroxide|titrat|crystals?|sulfate|nitrate|chloride|base\b|bases\b|react with'),
@@ -47,7 +50,9 @@ CHEM = [
  ('The Periodic Table', 1, 'Group 1: alkali metals', r'group 1|group I\b|alkali metal|lithium|sodium|potassium|rubidium|caesium|stored under oil'),
  ('The Periodic Table', 1, 'Group 7: halogens', r'group 7|group VII|halogen|fluorine|chlorine|bromine|iodine|astatine|displacement|halide'),
  ('The Periodic Table', 1, 'Noble gases and transition metals', r'noble gas|group 0|helium|neon|argon|krypton|xenon|transition (metal|element)|coloured compound|catalyst'),
- ('Quantitative chemistry (moles)', 1, 'Moles, masses and calculations', r'mole|\bMr\b|\bAr\b|relative formula mass|percentage (by mass|composition)|empirical|yield|atom economy|reacting mass|mass of'),
+ ('Quantitative chemistry (moles)', 1, 'Relative formula mass and percentage composition', r'relative formula mass|\bMr\b|\bAr\b|percentage (by mass|composition)|percentage of'),
+ ('Quantitative chemistry (moles)', 1, 'Moles and reacting masses', r'mole|\bmol\b|reacting mass|mass of .{0,40}(produced|needed|formed|react)|calculate the mass|Avogadro'),
+ ('Quantitative chemistry (moles)', 1, 'Empirical formulae, yield and atom economy', r'empirical|yield|atom economy|water of crystallisation|molecular formula'),
  ('Metals and reactivity series', 2, 'Reactivity series and displacement', r'reactivity series|more reactive|displace|react with (water|acid|steam|cold water)|order of reactivity|less reactive'),
  ('Metals and reactivity series', 2, 'Extraction of metals and alloys', r'extract|blast furnace|haematite|ore|aluminium|bauxite|cryolite|electrolysis of|coke|limestone|slag|alloy|steel|recycl'),
  ('Metals and reactivity series', 2, 'Properties and uses of metals', r'propert|malleable|ductile|conduct|uses? of|corrosion|copper|metal'),
@@ -65,7 +70,9 @@ CHEM = [
 PHYS = [
  ('Motion', 1, 'Speed and distance–time graphs', r'speed|distance.time|distance travelled|average speed|stationary|km/h|m/s|journey'),
  ('Motion', 1, 'Velocity, acceleration and velocity–time graphs', r'velocity|accelerat|decelerat|velocity.time|speed.time|area under|gradient|m/s\s*2|m/s²'),
- ('Forces', 1, 'Forces, mass, weight and Newton’s laws', r'force|newton|resultant|weight|mass|gravit|friction|air resistance|terminal|F ?= ?ma|balanced|unbalanced|thrust|drag'),
+ ('Forces', 1, 'Resultant forces and Newton’s laws', r'resultant|newton.s (first|second|third)|F ?= ?ma|balanced|unbalanced|driving force|thrust|accelerat|force diagram|free.body'),
+ ('Forces', 1, 'Mass, weight and gravity', r'\bweight\b|\bmass\b|gravit|N/kg|W ?= ?mg|moon|earth|planet'),
+ ('Forces', 1, 'Friction, drag and terminal velocity', r'friction|air resistance|drag|terminal|parachut|skydiv|falling|streamlin|lubricat'),
  ('Forces', 1, 'Moments, levers and centre of gravity', r'moment|pivot|lever|clockwise|anticlockwise|centre of gravity|centre of mass|balance|see.?saw|stability|topple'),
  ('Forces', 1, 'Hooke’s law and springs', r'hooke|spring|extension|elastic|stretch|limit of proportionality|spring constant'),
  ('Forces', 1, 'Momentum and stopping distances', r'momentum|impulse|collision|stopping distance|thinking distance|braking distance|reaction time|crumple|seat belt|air ?bag'),
@@ -98,8 +105,8 @@ S['gcse-physics'] = dict(T=mk(PHYS, lambda u: str(u)), um={'1': ['1'], '2': ['2'
 _dum = {'B1': ['B'], 'B2': ['B'], 'C1': ['C'], 'C2': ['C'], 'P1': ['P'], 'P2': ['P']}
 S['gcse-science-double-award'] = dict(T=mk(BIO, lambda u: 'B') + mk(CHEM, lambda u: 'C') + mk(PHYS, lambda u: 'P'), um=_dum, un={'B': 'Biology', 'C': 'Chemistry', 'P': 'Physics'})
 _sold = {'Biology: cells, body systems and health': 'Cell structure and microscopy', 'Biology: genetics and ecology': 'Genetic crosses and inheritance',
-         'Chemistry: atoms, materials and reactions': 'Atomic structure and isotopes', 'Chemistry: earth and organic chemistry': 'Hydrocarbons, crude oil and fuels',
-         'Physics: energy, electricity and waves': 'Energy stores, transfers and efficiency', 'Physics: forces, radioactivity and space': 'Forces, mass, weight and Newton’s laws'}
+         'Chemistry: atoms, materials and reactions': 'Atomic structure: protons, neutrons and electrons', 'Chemistry: earth and organic chemistry': 'Hydrocarbons, crude oil and fuels',
+         'Physics: energy, electricity and waves': 'Energy stores, transfers and efficiency', 'Physics: forces, radioactivity and space': 'Resultant forces and Newton’s laws'}
 S['gcse-science-single-award'] = dict(T=mk(BIO, lambda u: 'B', False) + mk(CHEM, lambda u: 'C', False) + mk(PHYS, lambda u: 'P', False), um={'B1': ['B'], 'C1': ['C'], 'P1': ['P']}, un={'B': 'Biology', 'C': 'Chemistry', 'P': 'Physics'}, old=_sold)
 
 def keep(D, extra):

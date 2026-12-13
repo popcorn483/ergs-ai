@@ -71,12 +71,13 @@ POL = [
  ('N', 'Local government and public services in Northern Ireland', r'council|local government|councillor|public service|health service|policing|education|community|local'),
  ('N', 'Conflict, identity and community relations', r'identity|nationalis|unionis|loyalis|republican|community relations|segregat|peace|conflict|parade|flag|sectarian|reconciliation'),
  ('R', 'Rights, responsibilities and equality', r'rights|responsibilit|equality|discriminat|human rights|freedom|civil liberties|ECHR|equality commission|minority'),
- ('I', 'International politics and organisations', r'united nations|\bUN\b|NATO|european union|\bEU\b|international|global|foreign|G7|G20|WTO|sanction|security council'),
+ ('I', 'The United Nations and international organisations', r'united nations|\bUN\b|NATO|international|global|G7|G20|WTO|sanction|security council|NGO|commonwealth|peacekeep'),
+ ('I', 'The European Union and Brexit', r'european union|\bEU\b|brexit|european|protocol|windsor framework|single market|customs union|withdrawal'),
  ('I', 'Comparative politics: the USA', r'\bUSA?\b|united states|american|congress|senate|president|supreme court|federal|constitution of the|amendment|primar(y|ies)|electoral college|republican party|democratic party|governor'),
  ('I', 'Political ideas and ideologies', r'liberalism|conservatism|socialism|ideolog|feminism|nationalism|anarch|ecologism|political (idea|thought)|thinker|locke|mill|burke|marx|hobbes'),
 ]
 POL_UN = {'D': 'Democracy and participation', 'P': 'Parliament and government', 'N': 'Northern Ireland', 'R': 'Rights', 'I': 'International and comparative politics'}
-_pold = {'Political systems and democracy': 'Democracy, representation and participation', 'Parliament and government': 'Parliament: the House of Commons and the Lords', 'Northern Ireland politics': 'The Northern Ireland Assembly and Executive', 'Parties and pressure groups': 'Political parties', 'Rights and the constitution': 'Rights, responsibilities and equality', 'Comparative and international politics': 'International politics and organisations'}
+_pold = {'Political systems and democracy': 'Democracy, representation and participation', 'Parliament and government': 'Parliament: the House of Commons and the Lords', 'Northern Ireland politics': 'The Northern Ireland Assembly and Executive', 'Parties and pressure groups': 'Political parties', 'Rights and the constitution': 'Rights, responsibilities and equality', 'Comparative and international politics': 'The United Nations and international organisations'}
 S['gcse-government-and-politics'] = dict(T=POL, un=POL_UN, old=_pold)
 S['gce-government-and-politics'] = dict(T=POL, un=POL_UN, old=_pold)
 
