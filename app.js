@@ -2651,6 +2651,7 @@ const PPR = (() => {
     const extras = [o.ms && 'mark schemes', o.er && 'examiner comments'].filter(Boolean).join(' and ');
     text(o.title, 16, true, 2); text(rd.length + ' questions from CCEA past papers' + (extras ? ', with ' + extras + (o.inline ? ' after each question' : ' at the end') : '') + '.', 10, false, 10);
     let n = 0; const tot = rd.length * (1 + (o.ms ? 1 : 0) + (o.er ? 1 : 0));
+    if (o.terms && o.terms.length) { text('Key terms', 13, true, 4); let lt = null; for (const g of o.terms) { if (g.tp !== lt && o.tname(g.tp)) { lt = g.tp; text(o.tname(g.tp), 10.5, true, 2); } text(g.t, 10, true, 0); text(g.d, 9.5, false, 6); } pdf.addPage(); y = M; text('Questions', 13, true, 6); }
     const addQ = async q => { const F = files(D, slug, q[0]); text(name(q), 10, true, 2); ppClipHits(D, q).forEach(c => text(((c.k ? c.k === 'still' : !/–/.test(c.tc || '')) ? 'Still: ' : 'Sequence: ') + (c.seq ? c.seq + ' - ' : '') + c.f + (c.y ? ' (' + c.y + ')' : '') + (c.d ? ', dir. ' + c.d : '') + (c.tc ? '  |  ' + c.tc : '') + (c.ed ? '  (' + c.ed + ')' : ''), 9, false, 2)); try { for (const cv of await canvases(F.paper, q[7], q[8])) place(cv); } catch (e) { text('(This question could not be loaded.)', 9); } prog(++n, tot); };
     const addMs = async (q, head) => { if (hasMs(q)) { const F = files(D, slug, q[0]); text(head ? name(q) : 'Mark scheme', head ? 10 : 9, true, 2); try { for (const cv of await canvases(F.ms, q[9], null, [.02, .98])) place(cv); } catch (e) { text('(Mark scheme could not be loaded.)', 9); } } prog(++n, tot); };
     const addEr = async (q, head) => { if (hasEr(q)) { const F = files(D, slug, q[0]), r = (D.reps || [])[q[10][0]]; text((head ? name(q) + '  -  ' : '') + 'Chief Examiner\'s report' + (r ? ' (' + r[1] + ' ' + r[0] + ')' : ''), head ? 10 : 9, true, 2); try { for (const cv of await canvases(F.rep(q[10][0]), q[10][1], null, [.03, .97])) place(cv); } catch (e) { text('(Examiner comment could not be loaded.)', 9); } } prog(++n, tot); };
@@ -2725,8 +2726,66 @@ function ppClips(D, q) {
       <div class="pp-clip-m"><span>${still ? 'Still' : 'Sequence'}${c.tc ? ` · <span class="pp-clip-tc">${esc(c.tc)}</span>` : ''}</span>${c.ed ? `<span>${esc(c.ed)}</span>` : ''}<a href="https://www.justwatch.com/uk/search?q=${encodeURIComponent(title)}" target="_blank" rel="noopener">Where to watch ↗</a></div></div></div>`;
   }).join('')}<p class="pp-clip-n">CCEA doesn’t publish the exam clips, so cue this up from your own copy at the time code shown.</p></div>`;
 }
+async function ppLoadGloss(D, L) {
+  if (D.gloss && (typeof D.gloss === 'string' || D.gloss === 1)) { const G = await ppLoad('gloss/' + L.k + '.json'); if (G.wx) { try { const W = await decJSON(G.wx); G.terms.forEach((t, i) => { if (W[i]) t.w = W[i]; }); } catch (e) {} } D.gloss = G.terms; D.glossOther = G.other; D.glossSpec = G.spec; }
+  return Array.isArray(D.gloss) ? D.gloss : [];
+}
+const PPDNOTE = /\b(do not award|don.t award|not award|accept|award|credit|reject|allow|ignore|marks? (for|only)|max(imum)?\s*\d|candidates?|examiner|response(s)? (that|which))\b/i;
+const ppDef = g => { if (g.c && g.w && !g.c.x) { let ls = String(g.w).split('\n').map(l => l.split(/(?<=[.;])\s+/).filter(x => !PPDNOTE.test(x)).join(' ').trim()).filter(Boolean); if (!ls.length) return g.d || ''; return ls.length < 2 ? ls[0] : (/:$/.test(ls[0]) || /^any \w+ (from|of)/i.test(ls[0]) ? ls.shift().replace(/:?$/, ': ') : '') + ls.join('; '); } return g.d || ''; };
+function ppStudentExport(D, L, terms, label) {
+  const dlg = document.createElement('dialog'); dlg.className = 'pp-exp pp-sx';
+  const topics = [...new Set(terms.map(g => g.tp ?? -1))].sort((a, b) => (a < 0) - (b < 0) || a - b);
+  const tn = t => t >= 0 && D.topics[t] ? D.topics[t][1] : (D.glossOther || 'Other key terms');
+  dlg.innerHTML = `<form method="dialog"><h3>Key terms for students</h3><p class="muted">${esc(label)} · CCEA wording where there is one, otherwise ours.</p>
+    <label class="pp-sx-l">Which terms <select name="scope"><option value="all">All ${terms.length} shown</option>${topics.map(t => `<option value="${t}">${esc(tn(t))} (${terms.filter(g => (g.tp ?? -1) === t).length})</option>`).join('')}</select></label>
+    <fieldset><legend>Format</legend>
+      <label><input type="radio" name="fmt" value="cards" checked> <b>Printable flashcards</b> (PDF – print double-sided, cut out)</label>
+      <label><input type="radio" name="fmt" value="sheet"> <b>Revision sheet</b> (PDF – term and definition table)</label>
+      <label><input type="radio" name="fmt" value="quizlet"> <b>Quizlet, Knowt, Gimkit or Brainscape</b> (copies a list to paste into their Import box)</label>
+      <label><input type="radio" name="fmt" value="anki"> <b>Anki</b> (.txt file to import)</label>
+      <label><input type="radio" name="fmt" value="csv"> <b>Spreadsheet</b> (.csv for Excel, Google Sheets, Blooket or Kahoot templates)</label>
+    </fieldset>
+    <p class="pp-sx-help muted" id="ppSxHelp"></p>
+    <div class="pp-exp-btns"><button value="cancel" class="pp-dl" type="submit">Close</button><button value="go" class="pp-dl pp-dl-go" type="submit">Export</button></div></form>`;
+  document.body.append(dlg);
+  const f = dlg.querySelector('form'), help = { cards: 'Eight cards per sheet. Print on both sides (flip on the long edge) so each definition lands on the back of its term.', sheet: 'A two-column sheet pupils can fold to test themselves.', quizlet: 'In Quizlet: Create → Import, paste, then choose “Tab” between term and definition and “New line” between cards. Knowt, Gimkit and Brainscape accept the same pasted list.', anki: 'In Anki: File → Import, choose the file; fields are separated by tabs (Front, Back).', csv: 'Two columns: Term, Definition. Open in Excel or Google Sheets, or paste into a Blooket or Kahoot spreadsheet template.' };
+  const sh = () => { $('#ppSxHelp').textContent = help[f.fmt.value]; dlg.querySelector('[value=go]').textContent = f.fmt.value === 'quizlet' ? '📋 Copy list' : '⬇ Download'; };
+  f.querySelectorAll('[name=fmt]').forEach(r => r.onchange = sh); sh();
+  const fname = sc => (`${D.s} ${L.label} key terms${sc === 'all' ? '' : ' - ' + tn(+sc)}`).replace(/[\\/:*?"<>|]/g, '');
+  const save = (txt, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  const clean = t => String(t).replace(/\s+/g, ' ').trim();
+  dlg.querySelector('[value=go]').onclick = async e => {
+    e.preventDefault();
+    const sc = f.scope.value, list = (sc === 'all' ? terms : terms.filter(g => (g.tp ?? -1) === +sc)).slice().sort((a, b) => ((a.tp ?? -1) < 0) - ((b.tp ?? -1) < 0) || (a.tp ?? -1) - (b.tp ?? -1) || a.t.localeCompare(b.t));
+    const rows = list.map(g => [clean(g.t), clean(ppDef(g))]), fmt = f.fmt.value;
+    if (fmt === 'quizlet') { const txt = rows.map(r => r.join('\t')).join('\n'); try { await navigator.clipboard.writeText(txt); toast(`Copied ${rows.length} terms – paste into the Import box`); } catch (err) { save(txt, fname(sc) + '.txt', 'text/plain'); toast('Couldn’t copy, so the list was downloaded instead'); } return; }
+    if (fmt === 'anki') { save('#separator:tab\n#html:false\n#columns:Front\tBack\n' + rows.map(r => r.join('\t')).join('\n'), fname(sc) + ' (Anki).txt', 'text/plain'); return; }
+    if (fmt === 'csv') { const q = v => '"' + v.replace(/"/g, '""') + '"'; save('\ufeffTerm,Definition\n' + rows.map(r => r.map(q).join(',')).join('\n'), fname(sc) + '.csv', 'text/csv'); return; }
+    const PDF = await PPR.pdfLib(), pdf = new PDF({ unit: 'pt', format: 'a4' }), PW = 595.28, PH = 841.89, M = 36;
+    const plain = t => String(t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E]/g, '');
+    if (fmt === 'sheet') {
+      let y = M; const cw = [170, PW - 2 * M - 170];
+      const head = () => { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(14); pdf.text(plain(`${D.s} ${L.label}: key terms`), M, y + 14); y += 22; pdf.setFontSize(9.5); pdf.setFont('helvetica', 'normal'); pdf.setTextColor(110); pdf.text(plain(sc === 'all' ? label : tn(+sc)), M, y + 9); pdf.setTextColor(0); y += 18; };
+      head();
+      rows.forEach(([t, d]) => { pdf.setFontSize(10); const a = pdf.splitTextToSize(plain(t), cw[0] - 10), b = pdf.splitTextToSize(plain(d), cw[1] - 10), h = Math.max(a.length, b.length) * 12.5 + 10; if (y + h > PH - M) { pdf.addPage(); y = M; } pdf.setDrawColor(200); pdf.rect(M, y, cw[0], h); pdf.rect(M + cw[0], y, cw[1], h); pdf.setFont('helvetica', 'bold'); pdf.text(a, M + 5, y + 15); pdf.setFont('helvetica', 'normal'); pdf.text(b, M + cw[0] + 5, y + 15); y += h; });
+    } else {
+      const cols = 2, rws = 4, cwid = (PW - 2 * M) / cols, chgt = (PH - 2 * M) / rws;
+      const card = (txt, i, bold, mirror) => { const c = i % cols, r = Math.floor(i / cols), x = M + (mirror ? cols - 1 - c : c) * cwid, yy = M + r * chgt; pdf.setDrawColor(170); pdf.setLineDashPattern([3, 3], 0); pdf.rect(x, yy, cwid, chgt); pdf.setLineDashPattern([], 0);
+        let sz = bold ? 18 : 11.5, ls; do { pdf.setFontSize(sz); ls = pdf.splitTextToSize(plain(txt), cwid - 28); sz -= .5; } while (ls.length * sz * 1.3 > chgt - 30 && sz > 7);
+        pdf.setFont('helvetica', bold ? 'bold' : 'normal'); const th = ls.length * (sz + .5) * 1.3; ls.forEach((l, k) => pdf.text(l, x + cwid / 2, yy + (chgt - th) / 2 + (k + .8) * (sz + .5) * 1.3, { align: 'center' }));
+        pdf.setFontSize(7); pdf.setTextColor(140); pdf.text(plain(D.s), x + 8, yy + chgt - 8); pdf.setTextColor(0); };
+      for (let s0 = 0; s0 < rows.length; s0 += cols * rws) {
+        if (s0) pdf.addPage(); rows.slice(s0, s0 + cols * rws).forEach((r, i) => card(r[0], i, true, false));
+        pdf.addPage(); rows.slice(s0, s0 + cols * rws).forEach((r, i) => card(r[1], i, false, true));
+      }
+    }
+    pdf.save(plain(fname(sc) + (fmt === 'cards' ? ' flashcards' : ' revision sheet')) + '.pdf');
+  };
+  dlg.onclose = () => dlg.remove();
+  dlg.showModal();
+}
 async function ppGloss(body, D, L, inSel) {
-  if (D.gloss && (typeof D.gloss === 'string' || D.gloss === 1)) { body.innerHTML = '<p class="muted">Loading…</p>'; try { const G = await ppLoad('gloss/' + L.k + '.json'); if (G.wx) { try { const W = await decJSON(G.wx); G.terms.forEach((t, i) => { if (W[i]) t.w = W[i]; }); } catch (e) {} } D.gloss = G.terms; D.glossOther = G.other; D.glossSpec = G.spec; } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the key terms. Try again in a moment.</p>'; return; } }
+  if (D.gloss && (typeof D.gloss === 'string' || D.gloss === 1)) { body.innerHTML = '<p class="muted">Loading…</p>'; try { await ppLoadGloss(D, L); } catch (e) { body.innerHTML = '<p class="muted">Couldn’t load the key terms. Try again in a moment.</p>'; return; } }
   const combined = /Award\)/.test(L.label || '');
   const sciOk = g => !combined || !g.sci || g.sci === PP.sci;
   const all = (D.gloss || []).map((g, i) => ({ ...g, i, rows: (g.r || []).map(r => D.qs[r]).filter(q => q && inSel.has(q)) })).filter(g => sciOk(g) && (g.rows.length || !g.st || g.st === L.st)).filter(g => { if (!combined || g.tp < 0 || !D.topics[g.tp]) return true; const t = D.topics[g.tp]; return t[0] === PP.sci[0] || (t[0] === '*' && (t[1].startsWith(PP.sci) || !/^(Biology|Chemistry|Physics)/.test(t[1]))); });
@@ -2764,7 +2823,7 @@ async function ppGloss(body, D, L, inSel) {
   const filt = '';
   body.innerHTML = cd + (all.length ? `<p class="pp-count">${all.length} key terms from the CCEA specification for ${esc(combined ? 'Science' : D.s)} ${esc(L.label)}. Where CCEA has defined a term you see CCEA’s own wording; otherwise the definition is ours.</p>
     <div class="ppg-key" role="group" aria-label="Show key terms from"><span class="ppg-keyl">Show:</span><button type="button" class="ppg-chip" data-ppgk="">All <small>${all.length}</small></button>${KINDS.map(k => `<button type="button" class="ppg-chip" data-ppgk="${k}" title="${esc(KN[k])} only – tap more than one to combine"><span class="ppg-ic ppg-ic-${k}" aria-hidden="true">${GIC[k]}</span>${KN[k]} <small>${all.filter(g => icK(g) === k).length}</small></button>`).join('')}</div>
-    <div class="ppg-tools"><input type="search" id="ppgF" placeholder="Search key terms" aria-label="Search key terms">${filt}<button type="button" class="pp-dl" id="ppgD">⬇ Download glossary</button></div><div id="ppgL"></div>` : (D.gloss ? '<p class="pp-count">No key terms in this selection.</p>' : ''));
+    <div class="ppg-tools"><input type="search" id="ppgF" placeholder="Search key terms" aria-label="Search key terms">${filt}<button type="button" class="pp-dl" id="ppgD">⬇ Download glossary</button><button type="button" class="pp-dl pp-dl-go" id="ppgS">🎓 Export for students</button></div><div id="ppgL"></div>` : (D.gloss ? '<p class="pp-count">No key terms in this selection.</p>' : ''));
   body.querySelectorAll('[data-ppgc]').forEach(b => b.onclick = () => PPR.openFile(cdocs[+b.dataset.ppgc].u, window.open('', '_blank')));
   if (!all.length) return;
   const chips = () => body.querySelectorAll('[data-ppgk]').forEach(b => { const k = b.dataset.ppgk, on = k ? SRC.has(k) : !SRC.size; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -2772,6 +2831,7 @@ async function ppGloss(body, D, L, inSel) {
   body.querySelectorAll('[data-ppgk]').forEach(b => b.onclick = () => { const k = b.dataset.ppgk; if (!k) SRC.clear(); else if (SRC.has(k)) SRC.delete(k); else SRC.add(k); if (SRC.size === KINDS.length) SRC.clear(); try { localStorage.setItem('ergsNL.ppgsrc', JSON.stringify([...SRC])); } catch (e) {} redraw(); });
   draw('');
   $('#ppgF').oninput = redraw; chips();
+  $('#ppgS').onclick = () => { const list = matches($('#ppgF').value.trim().toLowerCase()); if (!list.length) { toast('No key terms match – change the filter first.'); return; } ppStudentExport(D, L, list, `${combined ? 'Science' : D.s} ${L.label}${SRC.size ? ' · ' + [...SRC].map(k => KN[k]).join(', ') : ''}`); };
   $('#ppgD').onclick = async () => {
     const btn = $('#ppgD'), was = btn.textContent;
     try {
@@ -2909,7 +2969,7 @@ async function renderPapers() {
     const dlg = document.createElement('dialog'); dlg.className = 'pp-exp';
     const which = picked.length && shown.length ? `<fieldset class="pp-exp-which"><legend>Which questions</legend><label><input type="radio" name="which" value="sel"${useSel ? ' checked' : ''}> Only the ${picked.length} I’ve selected</label><label><input type="radio" name="which" value="all"${useSel ? '' : ' checked'}> All ${shown.length} shown in this topic</label></fieldset>` : '';
     dlg.innerHTML = `<form method="dialog"><h3>Download <span class="pp-exp-n">${rdN}</span> question<span class="pp-exp-s">${rdN === 1 ? '' : 's'}</span></h3><p class="muted pp-exp-t">${esc(title)}</p>
-      ${which}<fieldset><legend>Include</legend><label><input type="checkbox" checked disabled> Questions</label><label><input type="checkbox" name="ms"${PP.ms ? ' checked' : ''}> Mark schemes</label>${shown.concat(picked).some(q => q[10]) ? `<label><input type="checkbox" name="er"${PP.er ? ' checked' : ''}> Examiner’s comments</label>` : ''}</fieldset>
+      ${which}<fieldset><legend>Include</legend><label><input type="checkbox" checked disabled> Questions</label><label><input type="checkbox" name="ms"${PP.ms ? ' checked' : ''}> Mark schemes</label>${D.gloss ? `<label><input type="checkbox" name="kt"${PP.kt ? ' checked' : ''}> Key terms for these topics (at the start – a student topic pack)</label>` : ''}${shown.concat(picked).some(q => q[10]) ? `<label><input type="checkbox" name="er"${PP.er ? ' checked' : ''}> Examiner’s comments</label>` : ''}</fieldset>
       <fieldset class="pp-exp-where"><legend>Put answers</legend><label><input type="radio" name="where" value="end" checked> At the end (a pupil set)</label><label><input type="radio" name="where" value="inline"> After each question (a teacher copy)</label></fieldset>
       ${rdN > 80 ? `<p class="muted">That’s a lot of questions – the file will be large and take a minute or two.</p>` : ''}
       <div class="pp-exp-btns"><button value="cancel" class="pp-dl" type="submit">Cancel</button><button value="go" class="pp-dl pp-dl-go" type="submit">⬇ Download PDF</button></div></form>`;
@@ -2919,8 +2979,10 @@ async function renderPapers() {
     if (f.which) f.querySelectorAll('[name=which]').forEach(r => r.onchange = () => { useSel = f.which.value === 'sel'; ({ L2, rdN, anyEr, title } = mk()); f.querySelector('.pp-exp-n').textContent = rdN; f.querySelector('.pp-exp-s').textContent = rdN === 1 ? '' : 's'; f.querySelector('.pp-exp-t').textContent = title; });
     dlg.onclose = async () => {
       const go = dlg.returnValue === 'go', o = { ms: f.ms.checked, er: !!(f.er && f.er.checked), inline: f.where.value === 'inline', title, file: 'CCEA ' + title };
+      const kt = !!(f.kt && f.kt.checked); PP.kt = kt;
       dlg.remove(); if (!go) return;
       dl.disabled = true; const was = dl.textContent;
+      if (kt) { try { const G = await ppLoadGloss(D, L), tps = new Set(L2.map(q => q[5]).filter(t => t >= 0)), qset = new Set(L2.map(q => D.qs.indexOf(q))); o.terms = G.filter(g => tps.has(g.tp) || (g.r || []).some(r => qset.has(r))).filter(g => !g.st || g.st === L.st).map(g => ({ t: g.t, d: ppDef(g), tp: g.tp })).sort((a, b) => a.tp - b.tp || a.t.localeCompare(b.t)); o.tname = t => D.topics[t] ? D.topics[t][1] : ''; if (o.terms.length) o.file = 'CCEA ' + title + ' (topic pack)'; } catch (e) {} }
       try { await PPR.exportPdf(D, L.k, L2, o, (a, b) => { dl.textContent = `Making PDF… ${Math.round(a / b * 100)}%`; }); dl.textContent = '✓ Downloaded'; setTimeout(() => { dl.textContent = was; dl.disabled = false; }, 2500); }
       catch (e) { dl.textContent = was; dl.disabled = false; toast('Couldn’t make the PDF. Check your connection and try again.'); }
     };
