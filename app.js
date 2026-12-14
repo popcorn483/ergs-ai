@@ -2586,7 +2586,7 @@ const PPR = (() => {
   function viewer(D, slug, q, which) {
     const p = D.papers[q[0]], F = files(D, slug, q[0]);
     const v = document.createElement('div'); v.className = 'ppv'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
-    const title = [p.y, p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : '', (String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1])].filter(Boolean).join(' · ');
+    const title = [p.y, p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : '', ppQLab(q)].filter(Boolean).join(' · ');
     v.innerHTML = `<div class="ppv-in"><header class="ppv-h"><div><b>${esc(D.l + ' ' + D.s)}</b><small>${esc(title)}</small></div><button type="button" class="ppv-x" aria-label="Close">✕</button></header>
       <div class="ppv-tabs" role="tablist"><button type="button" role="tab" data-w="paper">Question</button>${p.ms && q[9] ? '<button type="button" role="tab" data-w="ms">Mark scheme</button>' : ''}${q[10] ? '<button type="button" role="tab" data-w="er">Examiner’s comment</button>' : ''}</div>
       <div class="ppv-bar"><button type="button" class="ppv-full"></button><span class="ppv-sp"></span><button type="button" data-pg="-1" aria-label="Previous page">‹</button><span class="ppv-pn"></span><button type="button" data-pg="1" aria-label="Next page">›</button><button type="button" data-z="-1" aria-label="Zoom out">−</button><span class="ppv-zl"></span><button type="button" data-z="1" aria-label="Zoom in">+</button></div>
@@ -2645,7 +2645,7 @@ const PPR = (() => {
     const plain = t => String(t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E]/g, '');
     const text = (t, size, bold, gap) => { if (y + size + 6 > PH - M) { pdf.addPage(); y = M; } pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(size); pdf.splitTextToSize(plain(t), CW).forEach(line => { pdf.text(line, M, y + size); y += size * 1.3; }); y += gap || 0; };
     const place = cv => { const sc = CW / cv.width; let sy = 0; while (sy < cv.height) { let room = PH - M - y; if (room < 60) { pdf.addPage(); y = M; room = PH - 2 * M; } const h = Math.min(cv.height - sy, Math.floor(room / sc)); const part = document.createElement('canvas'); part.width = cv.width; part.height = h; const g = part.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, part.width, h); g.drawImage(cv, 0, sy, cv.width, h, 0, 0, cv.width, h); pdf.addImage(part.toDataURL('image/jpeg', 0.82), 'JPEG', M, y, CW, h * sc); y += h * sc; sy += h; } y += 8; };
-    const name = q => { const p = D.papers[q[0]]; return [p.y, p.s === 'Summer' ? '' : p.s, ppPaperName(p), (String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1]), q[3] ? '[' + q[3] + ' mark' + (q[3] === 1 ? ']' : 's]') : ''].filter(Boolean).join('  ·  '); };
+    const name = q => { const p = D.papers[q[0]]; return [p.y, p.s === 'Summer' ? '' : p.s, ppPaperName(p), ppQLab(q), q[3] ? '[' + q[3] + ' mark' + (q[3] === 1 ? ']' : 's]') : ''].filter(Boolean).join('  ·  '); };
     const rd = (o.whole === false ? list : ppWhole(D, list)).filter(q => D.papers[q[0]].f && q[7]);
     const fit = cv => { let sc = CW / cv.width, h = cv.height * sc; if (h > PH - 2 * M - 20) { sc = (PH - 2 * M - 20) / cv.height; h = PH - 2 * M - 20; } return [sc, h]; };
     const put = cv => { const [sc, h] = fit(cv); if (y + h > PH - M) { pdf.addPage(); y = M; } const w = cv.width * sc; pdf.addImage(cv.toDataURL('image/jpeg', .85), 'JPEG', M + (CW - w) / 2, y, w, h); y += h + 4; };
@@ -2713,6 +2713,7 @@ function ppHeat(body, D, qs, L) {
 /* Key terms: every key term in CCEA's specification. Each shows CCEA's own wording where it exists, as a cut-out of the PDF:
    the mark scheme first, then CCEA's glossary or fact file, then an exam question that described it; otherwise our wording, labelled as such. */
 const GSRC = { ms: 'CCEA mark scheme', gl: 'CCEA glossary', ff: 'CCEA fact file', q: 'CCEA exam question wording' };
+function ppQLab(q) { const l = String(q[1]); return /^T\d/.test(l) ? 'Task ' + l.slice(1) : /^[A-Za-z]/.test(l) ? l : 'Q' + l; }
 function ppLead(q) { const a = [...((q && q[11]) || []), ...(q && Array.isArray(q[8]) ? q[8] : [])]; return a.length ? a : 0; }
 function ppMergeBands(list) { const m = {}; for (const [p, t, b] of list) { if (!m[p]) m[p] = [p, t, b]; else { m[p][1] = Math.min(m[p][1], t); m[p][2] = Math.max(m[p][2], b); } } return Object.values(m).sort((a, b) => a[0] - b[0]); }
 const ppQKey = q => q[0] + '|' + ((String(q[1]).match(/^(.*?\d+)(?=\s*\(|$)/) || [, String(q[1])])[1]);
@@ -2807,7 +2808,7 @@ async function ppGloss(body, D, L, inSel) {
   const sciOk = g => !combined || !g.sci || g.sci === PP.sci;
   const all = (D.gloss || []).map((g, i) => ({ ...g, i, rows: (g.r || []).map(r => D.qs[r]).filter(q => q && inSel.has(q)) })).filter(g => sciOk(g) && (g.rows.length || !g.st || g.st === L.st)).filter(g => { if (!combined || g.tp < 0 || !D.topics[g.tp]) return true; const t = D.topics[g.tp]; return t[0] === PP.sci[0] || (t[0] === '*' && (t[1].startsWith(PP.sci) || !/^(Biology|Chemistry|Physics)/.test(t[1]))); });
   const tname = t => t >= 0 && D.topics[t] ? D.topics[t][1] : (D.glossOther || 'Other key terms');
-  const qn = q => { const p = D.papers[q[0]]; return [p.y, p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.t === 'F' ? 'F' : p.t === 'H' ? 'H' : '', 'Q' + q[1]].filter(Boolean).join(' '); };
+  const qn = q => { const p = D.papers[q[0]]; return [p.y, p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.t === 'F' ? 'F' : p.t === 'H' ? 'H' : '', ppQLab(q)].filter(Boolean).join(' '); };
   const srcUrl = c => c.s === 'ms' ? PPR.files(D, L.k, c.p).ms : c.s === 'q' ? PPR.files(D, L.k, c.p).paper : c.u;
   const srcName = c => (c.s === 'ff' && /eGuide/i.test(c.ft || '') ? 'CCEA eGuide' : GSRC[c.s]) + (c.s === 'ms' || c.s === 'q' ? ' · ' + qn([c.p, D.qs[c.r] ? D.qs[c.r][1] : '']).replace(/ Q$/, '') : c.ft ? ' · ' + c.ft.replace(/^.*eGuide\s*/i, '') : '') + (c.x ? ' · the term in use (CCEA does not define it)' : '');
   const cdocs = (D.cdocs || []).filter(c => !/\((Biology|Chemistry|Physics)\)/.test(c.t) || c.t.includes('(' + PP.sci + ')'));
@@ -2947,7 +2948,7 @@ async function renderPapers() {
   body.innerHTML = `<div class="pp-selbar" id="ppSelBar"></div><p class="pp-count">${list.length} question${list.length === 1 ? '' : 's'} · ${tot} marks${D.zip ? ` · <a href="https://apps.ccea.org.uk/pastpapers/${esc(D.zip)}" target="_blank" rel="noopener">all ${esc(D.s)} papers from CCEA ⬇</a>` : ''}</p>
     <ol class="pp-list">${list.map(q => {
       const p = D.papers[q[0]], k = ppKey(p), lk = LK[k] || {}, er = LK['er|' + p.y + '|' + p.s] || '';
-      const qn = String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1];
+      const qn = ppQLab(q);
       const head = p.y !== lastY ? `<li class="pp-year">${p.y}</li>` : ''; lastY = p.y;
       const btn = (url, label, page, cls) => url ? `<a class="pp-btn ${cls}" href="${esc(ppPdf(url, page))}" target="_blank" rel="noopener">${label}${page ? ` <small>p.${page}</small>` : ''}</a>` : `<span class="pp-btn ${cls} off">${label}${page ? ` <small>p.${page}</small>` : ''}</span>`;
       const ed = canManage() ? `<button class="linkbtn pp-edit" data-ppedit="${esc(k)}">✎ Links</button>` : '';
