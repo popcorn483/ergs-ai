@@ -2606,7 +2606,7 @@ const PPR = (() => {
       const C = st.w === 'ms' ? q[9] : st.w === 'er' ? q[10][1] : q[7];
       try {
         const doc = await getDoc(st.w === 'er' ? F.rep(q[10][0]) : F[st.w]); const inner = document.createElement('div'); inner.style.width = (box.clientWidth - 24) + 'px';
-        if (!st.full) { if (st.w === 'paper' && q[8]) { const a = document.createElement('div'); a.className = 'ppr-stem'; a.style.width = '100%'; box.innerHTML = ''; box.append(inner); inner.append(a); await bands(a, doc, q[8], st.z); const b = document.createElement('div'); inner.append(b); await bands(b, doc, C, st.z); return; } box.innerHTML = ''; box.append(inner); await bands(inner, doc, C, st.z, st.w === 'ms' ? [.02, .98] : st.w === 'er' ? [.03, .97] : null); return; }
+        if (!st.full) { if (st.w === 'paper' && ppLead(q)) { const a = document.createElement('div'); a.className = 'ppr-stem'; a.style.width = '100%'; box.innerHTML = ''; box.append(inner); inner.append(a); await bands(a, doc, ppLead(q), st.z); const b = document.createElement('div'); inner.append(b); await bands(b, doc, C, st.z); return; } box.innerHTML = ''; box.append(inner); await bands(inner, doc, C, st.z, st.w === 'ms' ? [.02, .98] : st.w === 'er' ? [.03, .97] : null); return; }
         const n = Math.min(Math.max(1, st.page[st.w]), doc.numPages); st.page[st.w] = n; box.innerHTML = ''; box.append(inner);
         await bands(inner, doc, [[n, 0, 1]], st.z);
         v.querySelector('.ppv-pn').textContent = `Page ${n} of ${doc.numPages}`;
@@ -2622,7 +2622,7 @@ const PPR = (() => {
   function wire(root, D, slug) {
     root.querySelectorAll('.pp-rd').forEach(li => {
       const q = D.qs[+li.dataset.ppi], F = files(D, slug, q[0]), el = li.querySelector('[data-ppc="paper"]');
-      el._go = () => crop(el, F.paper, q[7], q[8]); if (io) io.observe(el); else el._go();
+      el._go = () => crop(el, F.paper, q[7], ppLead(q)); if (io) io.observe(el); else el._go();
       const mb = li.querySelector('[data-ppms]'), mel = li.querySelector('[data-ppc="ms"]');
       if (mb) mb.onclick = () => { const open = mel.hidden; mel.hidden = !open; mb.setAttribute('aria-expanded', String(open)); mb.textContent = open ? 'Hide the mark scheme' : 'Show the mark scheme'; if (open && !mel.dataset.done) { mel.dataset.done = 1; mel.innerHTML = '<p class="ppr-load">Loading mark scheme…</p>'; crop(mel, F.ms, q[9], null, [.02, .98]); } };
       const eb = li.querySelector('[data-pper]'), eel = li.querySelector('[data-ppc="er"]');
@@ -2646,15 +2646,18 @@ const PPR = (() => {
     const text = (t, size, bold, gap) => { if (y + size + 6 > PH - M) { pdf.addPage(); y = M; } pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(size); pdf.splitTextToSize(plain(t), CW).forEach(line => { pdf.text(line, M, y + size); y += size * 1.3; }); y += gap || 0; };
     const place = cv => { const sc = CW / cv.width; let sy = 0; while (sy < cv.height) { let room = PH - M - y; if (room < 60) { pdf.addPage(); y = M; room = PH - 2 * M; } const h = Math.min(cv.height - sy, Math.floor(room / sc)); const part = document.createElement('canvas'); part.width = cv.width; part.height = h; const g = part.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, part.width, h); g.drawImage(cv, 0, sy, cv.width, h, 0, 0, cv.width, h); pdf.addImage(part.toDataURL('image/jpeg', 0.82), 'JPEG', M, y, CW, h * sc); y += h * sc; sy += h; } y += 8; };
     const name = q => { const p = D.papers[q[0]]; return [p.y, p.s === 'Summer' ? '' : p.s, ppPaperName(p), (String(q[1]).startsWith('T') ? 'Task ' + String(q[1]).slice(1) : 'Q' + q[1]), q[3] ? '[' + q[3] + ' mark' + (q[3] === 1 ? ']' : 's]') : ''].filter(Boolean).join('  ·  '); };
-    const rd = list.filter(q => D.papers[q[0]].f && q[7]);
+    const rd = (o.whole === false ? list : ppWhole(D, list)).filter(q => D.papers[q[0]].f && q[7]);
+    const fit = cv => { let sc = CW / cv.width, h = cv.height * sc; if (h > PH - 2 * M - 20) { sc = (PH - 2 * M - 20) / cv.height; h = PH - 2 * M - 20; } return [sc, h]; };
+    const put = cv => { const [sc, h] = fit(cv); if (y + h > PH - M) { pdf.addPage(); y = M; } const w = cv.width * sc; pdf.addImage(cv.toDataURL('image/jpeg', .85), 'JPEG', M + (CW - w) / 2, y, w, h); y += h + 4; };
+    const block = (cvs, head) => { const tot = cvs.reduce((a, cv) => a + fit(cv)[1] + 4, 0) + head; if (y + tot > PH - M && y > M + 1 && tot <= PH - 2 * M) { pdf.addPage(); y = M; } else if (y + head + (cvs[0] ? fit(cvs[0])[1] : 0) > PH - M && y > M + 1) { pdf.addPage(); y = M; } };
     const hasMs = q => o.ms && q[9] && D.papers[q[0]].ms, hasEr = q => o.er && q[10] && q[10][1] && q[10][1].length;
     const extras = [o.ms && 'mark schemes', o.er && 'examiner comments'].filter(Boolean).join(' and ');
     text(o.title, 16, true, 2); text(rd.length + ' questions from CCEA past papers' + (extras ? ', with ' + extras + (o.inline ? ' after each question' : ' at the end') : '') + '.', 10, false, 10);
     let n = 0; const tot = rd.length * (1 + (o.ms ? 1 : 0) + (o.er ? 1 : 0));
     if (o.terms && o.terms.length) { text('Key terms', 13, true, 4); let lt = null; for (const g of o.terms) { if (g.tp !== lt && o.tname(g.tp)) { lt = g.tp; text(o.tname(g.tp), 10.5, true, 2); } text(g.t, 10, true, 0); text(g.d, 9.5, false, 6); } pdf.addPage(); y = M; text('Questions', 13, true, 6); }
-    const addQ = async q => { const F = files(D, slug, q[0]); text(name(q), 10, true, 2); ppClipHits(D, q).forEach(c => text(((c.k ? c.k === 'still' : !/–/.test(c.tc || '')) ? 'Still: ' : 'Sequence: ') + (c.seq ? c.seq + ' - ' : '') + c.f + (c.y ? ' (' + c.y + ')' : '') + (c.d ? ', dir. ' + c.d : '') + (c.tc ? '  |  ' + c.tc : '') + (c.ed ? '  (' + c.ed + ')' : ''), 9, false, 2)); try { for (const cv of await canvases(F.paper, q[7], q[8])) place(cv); } catch (e) { text('(This question could not be loaded.)', 9); } prog(++n, tot); };
-    const addMs = async (q, head) => { if (hasMs(q)) { const F = files(D, slug, q[0]); text(head ? name(q) : 'Mark scheme', head ? 10 : 9, true, 2); try { for (const cv of await canvases(F.ms, q[9], null, [.02, .98])) place(cv); } catch (e) { text('(Mark scheme could not be loaded.)', 9); } } prog(++n, tot); };
-    const addEr = async (q, head) => { if (hasEr(q)) { const F = files(D, slug, q[0]), r = (D.reps || [])[q[10][0]]; text((head ? name(q) + '  -  ' : '') + 'Chief Examiner\'s report' + (r ? ' (' + r[1] + ' ' + r[0] + ')' : ''), head ? 10 : 9, true, 2); try { for (const cv of await canvases(F.rep(q[10][0]), q[10][1], null, [.03, .97])) place(cv); } catch (e) { text('(Examiner comment could not be loaded.)', 9); } } prog(++n, tot); };
+    const addQ = async q => { const F = files(D, slug, q[0]); const cvs = await canvases(F.paper, q[7], ppLead(q)).catch(() => null), clips = ppClipHits(D, q); block(cvs || [], 18 + clips.length * 13); text(name(q) + (q.parts ? '  ·  all ' + q.parts + ' parts' : ''), 10, true, 2); clips.forEach(c => text(((c.k ? c.k === 'still' : !/–/.test(c.tc || '')) ? 'Still: ' : 'Sequence: ') + (c.seq ? c.seq + ' - ' : '') + c.f + (c.y ? ' (' + c.y + ')' : '') + (c.d ? ', dir. ' + c.d : '') + (c.tc ? '  |  ' + c.tc : '') + (c.ed ? '  (' + c.ed + ')' : ''), 9, false, 2)); if (cvs) cvs.forEach(put); else text('(This question could not be loaded.)', 9); prog(++n, tot); };
+    const addMs = async (q, head) => { if (hasMs(q)) { const F = files(D, slug, q[0]); const cvs = await canvases(F.ms, q[9], null, [.02, .98]).catch(() => null); block(cvs || [], 16); text(head ? name(q) : 'Mark scheme', head ? 10 : 9, true, 2); if (cvs) cvs.forEach(put); else text('(Mark scheme could not be loaded.)', 9); } prog(++n, tot); };
+    const addEr = async (q, head) => { if (hasEr(q)) { const F = files(D, slug, q[0]), r = (D.reps || [])[q[10][0]]; text((head ? name(q) + '  -  ' : '') + 'Chief Examiner\'s report' + (r ? ' (' + r[1] + ' ' + r[0] + ')' : ''), head ? 10 : 9, true, 2); const cvs = await canvases(F.rep(q[10][0]), q[10][1], null, [.03, .97]).catch(() => null); if (cvs) cvs.forEach(put); else text('(Examiner comment could not be loaded.)', 9); } prog(++n, tot); };
     if (o.inline) { for (const q of rd) { await addQ(q); if (o.ms) await addMs(q); if (o.er) await addEr(q); y += 10; } }
     else {
       for (const q of rd) await addQ(q);
@@ -2710,6 +2713,20 @@ function ppHeat(body, D, qs, L) {
 /* Key terms: every key term in CCEA's specification. Each shows CCEA's own wording where it exists, as a cut-out of the PDF:
    the mark scheme first, then CCEA's glossary or fact file, then an exam question that described it; otherwise our wording, labelled as such. */
 const GSRC = { ms: 'CCEA mark scheme', gl: 'CCEA glossary', ff: 'CCEA fact file', q: 'CCEA exam question wording' };
+function ppLead(q) { const a = [...((q && q[11]) || []), ...(q && Array.isArray(q[8]) ? q[8] : [])]; return a.length ? a : 0; }
+function ppMergeBands(list) { const m = {}; for (const [p, t, b] of list) { if (!m[p]) m[p] = [p, t, b]; else { m[p][1] = Math.min(m[p][1], t); m[p][2] = Math.max(m[p][2], b); } } return Object.values(m).sort((a, b) => a[0] - b[0]); }
+const ppQKey = q => q[0] + '|' + ((String(q[1]).match(/^(.*?\d+)(?=\s*\(|$)/) || [, String(q[1])])[1]);
+/* Turn a list of question items into whole questions: every part of the same question on the same paper, merged in order. */
+function ppWhole(D, list) {
+  const keys = [], seen = new Set(); for (const q of list) { const k = ppQKey(q); if (!seen.has(k)) { seen.add(k); keys.push(k); } }
+  const byKey = {}; for (const q of D.qs) { const k = ppQKey(q); if (seen.has(k)) (byKey[k] = byKey[k] || []).push(q); }
+  return keys.map(k => { const parts = byKey[k].filter(q => q[7] && q[7].length).sort((a, b) => a[7][0][0] - b[7][0][0] || a[7][0][1] - b[7][0][1]); if (parts.length < 2) return parts[0] || byKey[k][0];
+    const f = parts[0], lead = []; parts.forEach(q => (ppLead(q) || []).forEach(b => { if (!lead.some(x => x[0] === b[0] && x[1] === b[1])) lead.push(b); }));
+    const own = ppMergeBands(parts.flatMap(q => q[7])), leadOut = lead.filter(b => !own.some(o => o[0] === b[0] && b[1] >= o[1] - .01 && b[2] <= o[2] + .01));
+    const ms = ppMergeBands(parts.flatMap(q => q[9] || [])), ers = parts.filter(q => q[10] && q[10][1] && q[10][1].length);
+    const w = [f[0], k.split('|')[1], f[2], parts.reduce((a, q) => a + (+q[3] || 0), 0), f[4], f[5], f[6], own, 0, ms, ers.length ? [ers[0][10][0], ppMergeBands(ers.flatMap(q => q[10][1]))] : 0, leadOut.length ? leadOut : null];
+    w.parts = parts.length; return w; });
+}
 function ppClipHits(D, q) {
   const C = D.clips && D.clips[q[0]]; if (!C || !C.length) return [];
   const lab = String(q[1]), num = (lab.match(/^\d+/) || [])[0], let0 = (lab.match(/^[A-Z]/) || [])[0], u = D.papers[q[0]].u || '';
@@ -2969,7 +2986,7 @@ async function renderPapers() {
     const dlg = document.createElement('dialog'); dlg.className = 'pp-exp';
     const which = picked.length && shown.length ? `<fieldset class="pp-exp-which"><legend>Which questions</legend><label><input type="radio" name="which" value="sel"${useSel ? ' checked' : ''}> Only the ${picked.length} I’ve selected</label><label><input type="radio" name="which" value="all"${useSel ? '' : ' checked'}> All ${shown.length} shown in this topic</label></fieldset>` : '';
     dlg.innerHTML = `<form method="dialog"><h3>Download <span class="pp-exp-n">${rdN}</span> question<span class="pp-exp-s">${rdN === 1 ? '' : 's'}</span></h3><p class="muted pp-exp-t">${esc(title)}</p>
-      ${which}<fieldset><legend>Include</legend><label><input type="checkbox" checked disabled> Questions</label><label><input type="checkbox" name="ms"${PP.ms ? ' checked' : ''}> Mark schemes</label>${D.gloss ? `<label><input type="checkbox" name="kt"${PP.kt ? ' checked' : ''}> Key terms for these topics (at the start – a student topic pack)</label>` : ''}${shown.concat(picked).some(q => q[10]) ? `<label><input type="checkbox" name="er"${PP.er ? ' checked' : ''}> Examiner’s comments</label>` : ''}</fieldset>
+      ${which}<fieldset><legend>Include</legend><label><input type="checkbox" checked disabled> Questions</label><label><input type="checkbox" name="whole"${PP.whole !== false ? ' checked' : ''}> Whole questions (every part, with its sources)</label><label><input type="checkbox" name="ms"${PP.ms ? ' checked' : ''}> Mark schemes</label>${D.gloss ? `<label><input type="checkbox" name="kt"${PP.kt ? ' checked' : ''}> Key terms for these topics (at the start – a student topic pack)</label>` : ''}${shown.concat(picked).some(q => q[10]) ? `<label><input type="checkbox" name="er"${PP.er ? ' checked' : ''}> Examiner’s comments</label>` : ''}</fieldset>
       <fieldset class="pp-exp-where"><legend>Put answers</legend><label><input type="radio" name="where" value="end" checked> At the end (a pupil set)</label><label><input type="radio" name="where" value="inline"> After each question (a teacher copy)</label></fieldset>
       ${rdN > 80 ? `<p class="muted">That’s a lot of questions – the file will be large and take a minute or two.</p>` : ''}
       <div class="pp-exp-btns"><button value="cancel" class="pp-dl" type="submit">Cancel</button><button value="go" class="pp-dl pp-dl-go" type="submit">⬇ Download PDF</button></div></form>`;
@@ -2979,7 +2996,7 @@ async function renderPapers() {
     if (f.which) f.querySelectorAll('[name=which]').forEach(r => r.onchange = () => { useSel = f.which.value === 'sel'; ({ L2, rdN, anyEr, title } = mk()); f.querySelector('.pp-exp-n').textContent = rdN; f.querySelector('.pp-exp-s').textContent = rdN === 1 ? '' : 's'; f.querySelector('.pp-exp-t').textContent = title; });
     dlg.onclose = async () => {
       const go = dlg.returnValue === 'go', o = { ms: f.ms.checked, er: !!(f.er && f.er.checked), inline: f.where.value === 'inline', title, file: 'CCEA ' + title };
-      const kt = !!(f.kt && f.kt.checked); PP.kt = kt;
+      const kt = !!(f.kt && f.kt.checked); PP.kt = kt; o.whole = f.whole.checked; PP.whole = o.whole;
       dlg.remove(); if (!go) return;
       dl.disabled = true; const was = dl.textContent;
       if (kt) { try { const G = await ppLoadGloss(D, L), tps = new Set(L2.map(q => q[5]).filter(t => t >= 0)), qset = new Set(L2.map(q => D.qs.indexOf(q))); o.terms = G.filter(g => tps.has(g.tp) || (g.r || []).some(r => qset.has(r))).filter(g => !g.st || g.st === L.st).map(g => ({ t: g.t, d: ppDef(g), tp: g.tp })).sort((a, b) => a.tp - b.tp || a.t.localeCompare(b.t)); o.tname = t => D.topics[t] ? D.topics[t][1] : ''; if (o.terms.length) o.file = 'CCEA ' + title + ' (topic pack)'; } catch (e) {} }

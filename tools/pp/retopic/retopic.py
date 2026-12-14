@@ -31,6 +31,7 @@ for slug, spec in S.items():
     if only and slug not in only: continue
     jp = f'{R}/{slug}.json'; D = json.load(open(jp))
     op = f'{G}/orig/{slug}.json'
+    if spec.get('keepq') and os.path.exists(op) and len(json.load(open(op))['q']) != len(D['qs']): os.remove(op)
     if not os.path.exists(op):
         gl = f'{R}/gloss/{slug}.json'; GL = json.load(open(gl)) if os.path.exists(gl) else None
         json.dump({'topics': D['topics'], 'unitNames': D.get('unitNames'), 'q': [[q[5], q[6]] for q in D['qs']],
@@ -65,7 +66,9 @@ for slug, spec in S.items():
         sc = score(qt, mt, ks)
         return sc[0][2] if sc else ks[0]
     newq = []
-    for k, q in enumerate(D['qs']):
+    if spec.get('keepq'):
+        newq = [(q[5], q[6]) for q in D['qs']]
+    for k, q in enumerate(D['qs'] if not spec.get('keepq') else []):
         p = D['papers'][q[0]]; pu = p['u'] + ('/' + p['t'] if p.get('t') else '')
         cand = allowed(pu) if pu in um else allowed(p['u'])
         qt, mt = (txt.get(str(k)) or ['', ''])
