@@ -2588,11 +2588,11 @@ const PPR = (() => {
     const v = document.createElement('div'); v.className = 'ppv'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
     const title = [p.y, p.s === 'Summer' ? '' : p.s, ppUnit(p.u), p.t === 'F' ? 'Foundation' : p.t === 'H' ? 'Higher' : '', ppQLab(q)].filter(Boolean).join(' · ');
     v.innerHTML = `<div class="ppv-in"><header class="ppv-h"><div><b>${esc(D.l + ' ' + D.s)}</b><small>${esc(title)}</small></div><button type="button" class="ppv-x" aria-label="Close">✕</button></header>
-      <div class="ppv-tabs" role="tablist"><button type="button" role="tab" data-w="paper">Question</button>${p.ms && q[9] ? '<button type="button" role="tab" data-w="ms">Mark scheme</button>' : ''}${q[10] ? '<button type="button" role="tab" data-w="er">Examiner’s comment</button>' : ''}</div>
+      <div class="ppv-tabs" role="tablist"><button type="button" role="tab" data-w="paper">Question</button>${p.ms && q[9] ? '<button type="button" role="tab" data-w="ms">Mark scheme</button>' : ''}${ppHasEr(q) ? '<button type="button" role="tab" data-w="er">Examiner’s comment</button>' : ''}</div>
       <div class="ppv-bar"><button type="button" class="ppv-full"></button><span class="ppv-sp"></span><button type="button" data-pg="-1" aria-label="Previous page">‹</button><span class="ppv-pn"></span><button type="button" data-pg="1" aria-label="Next page">›</button><button type="button" data-z="-1" aria-label="Zoom out">−</button><span class="ppv-zl"></span><button type="button" data-z="1" aria-label="Zoom in">+</button></div>
       <div class="ppv-c" tabindex="0"></div></div>`;
     document.body.append(v); document.body.classList.add('ppv-on');
-    const st = { w: which || 'paper', z: 1, full: false, page: { paper: q[7][0][0], ms: q[9] ? q[9][0][0] : 1, er: q[10] ? q[10][1][0][0] : 1 } }, box = v.querySelector('.ppv-c');
+    const st = { w: which || 'paper', z: 1, full: false, page: { paper: q[7][0][0], ms: q[9] ? q[9][0][0] : 1, er: ppHasEr(q) ? q[10][1][0][0] : 1 } }, box = v.querySelector('.ppv-c');
     const close = () => { v.remove(); document.body.classList.remove('ppv-on'); document.removeEventListener('keydown', key, true); };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
     document.addEventListener('keydown', key, true);
@@ -2713,6 +2713,7 @@ function ppHeat(body, D, qs, L) {
 /* Key terms: every key term in CCEA's specification. Each shows CCEA's own wording where it exists, as a cut-out of the PDF:
    the mark scheme first, then CCEA's glossary or fact file, then an exam question that described it; otherwise our wording, labelled as such. */
 const GSRC = { ms: 'CCEA mark scheme', gl: 'CCEA glossary', ff: 'CCEA fact file', q: 'CCEA exam question wording' };
+function ppHasEr(q) { return !!(q[10] && q[10][1] && q[10][1].length); }
 function ppQLab(q) { const l = String(q[1]); return /^T\d/.test(l) ? 'Task ' + l.slice(1) : /^[A-Za-z]/.test(l) ? l : 'Q' + l; }
 function ppLead(q) { const a = [...((q && q[11]) || []), ...(q && Array.isArray(q[8]) ? q[8] : [])]; return a.length ? a : 0; }
 function ppMergeBands(list) { const m = {}; for (const [p, t, b] of list) { if (!m[p]) m[p] = [p, t, b]; else { m[p][1] = Math.min(m[p][1], t); m[p][2] = Math.max(m[p][2], b); } } return Object.values(m).sort((a, b) => a[0] - b[0]); }
@@ -2957,7 +2958,7 @@ async function renderPapers() {
       const rd = p.f && q[7];
       if (rd) return `${head}<li class="pp-q pp-rd${SEL.has(D.qs.indexOf(q)) ? ' pp-picked' : ''}" data-ppi="${D.qs.indexOf(q)}"><div class="pp-qh"><label class="pp-pick" title="Select this question to download"><input type="checkbox" data-pppick="${D.qs.indexOf(q)}"${SEL.has(D.qs.indexOf(q)) ? ' checked' : ''} aria-label="Select ${esc(qn)}, ${esc(p.y + ' ' + pn)}"></label><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>${ppClips(D, q)}
         <div class="ppr-crop" data-ppc="paper"><p class="ppr-load">Loading question…</p></div>
-        <div class="pp-acts">${p.ms && q[9] && PP.ms ? `<button class="pp-btn ms" data-ppms aria-expanded="false">Show the mark scheme</button>` : ''}<button class="pp-btn" data-ppview>Open in the viewer</button>${PP.er && q[10] ? `<button class="pp-btn er" data-pper aria-expanded="false">Examiner’s comment</button>` : PP.er && er ? btn(er, 'Examiner report', 0, 'er') : ''}${p.au ? `<button class="pp-btn au" data-ppau>▶ Listening audio</button>` : ''}</div><div class="ppr-crop ppr-ms" data-ppc="ms" hidden></div><div class="ppr-crop ppr-er" data-ppc="er" hidden></div><div class="ppr-audio" hidden></div>${form}</li>`;
+        <div class="pp-acts">${p.ms && q[9] && PP.ms ? `<button class="pp-btn ms" data-ppms aria-expanded="false">Show the mark scheme</button>` : ''}<button class="pp-btn" data-ppview>Open in the viewer</button>${PP.er && ppHasEr(q) ? `<button class="pp-btn er" data-pper aria-expanded="false">Examiner’s comment</button>` : PP.er && er ? btn(er, 'Examiner report', 0, 'er') : ''}${p.au ? `<button class="pp-btn au" data-ppau>▶ Listening audio</button>` : ''}</div><div class="ppr-crop ppr-ms" data-ppc="ms" hidden></div><div class="ppr-crop ppr-er" data-ppc="er" hidden></div><div class="ppr-audio" hidden></div>${form}</li>`;
       return `${head}<li class="pp-q"><div class="pp-qh"><b>${qn}</b><span>${esc(pn)}</span><em>${q[3]} mark${q[3] === 1 ? '' : 's'}</em></div>
         <div class="pp-acts">${btn(lk.qp, 'Question', q[2], 'qp')}${PP.ms && p.ms ? btn(lk.ms, 'Mark scheme', q[4], 'ms') : ''}${PP.er ? btn(er, 'Examiner report', 0, 'er') : ''}${ed}</div>${form}</li>`;
     }).join('')}</ol>`;

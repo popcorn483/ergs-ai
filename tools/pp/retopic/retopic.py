@@ -70,7 +70,13 @@ for slug, spec in S.items():
         newq = [(q[5], q[6]) for q in D['qs']]
     for k, q in enumerate(D['qs'] if not spec.get('keepq') else []):
         p = D['papers'][q[0]]; pu = p['u'] + ('/' + p['t'] if p.get('t') else '')
-        cand = allowed(pu) if pu in um else allowed(p['u'])
+        msec = re.match(r'(?:Option (\w) · )?Section ([A-F]) ·', str(q[1]))
+        mopt = re.match(r'Option (\w) ·', str(q[1]))
+        pus = ([p['u'] + '§' + msec.group(2)] if msec else []) + ([p['u'] + '§O' + mopt.group(1)] if mopt else [])
+        mqn = re.match(r'(\d+)', str(q[1]))
+        if mqn: pus = [p['u'] + '#' + mqn.group(1)] + pus
+        if p.get('o'): pus = pus + [p['u'] + '/o' + p['o']]
+        cand = next((allowed(x) for x in pus + [pu] if x in um), None) or allowed(p['u'])
         qt, mt = (txt.get(str(k)) or ['', ''])
         sc = score(qt or '', mt or '', cand)
         o5, o6 = O['q'][k]
